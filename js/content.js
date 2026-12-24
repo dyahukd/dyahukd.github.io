@@ -225,16 +225,16 @@ window.GARDEN = {
     lead: `Have an internship, a project, or a koi fact to share?`,
     links: [
       { label: `LinkedIn`,  show: `Dyah Utami`, link: `https://www.linkedin.com/dyahukd/` },
-      { label: `Instagram`, show: `@username`,  link: `https://www.instagram.com/dyahukd/` },
-      { label: `Blog`,      show: `My blog`,    link: `https://dyahukd.blogspot.com/` },
+      { label: `Instagram`, show: `@dyahukd`,  link: `https://www.instagram.com/dyahukd/` },
+      { label: `Blog`,      show: `My Blog`,    link: `https://dyahukd.blogspot.com/` },
       { label: `GitHub`,    show: `dyahukd`,    link: `https://github.com/dyahukd` },
-      { label: `Email`,     show: ``,           link: `dyahforcareer@gmail.com` },
+      { label: `Email`,     show: `Mail Me`,           link: `dyah.ukd@gmail.com` },
     ],
   },
 
   /* Kotak pesan yang masuk ke emailmu: daftar di web3forms.com, lalu tempel access key-nya di sini.
      Selama kosong, kotak pesannya tidak tampil. */
-  messageKey: ``,
+  messageKey: `c88a03df-83dd-4966-88d8-c24634a4df55`,
 
   /* Nama repo GitHub tempat web ini disimpan. Dipakai untuk membaca isi folder photos. */
   repo: `dyahukd/dyahukd.github.io`,
