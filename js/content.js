@@ -228,7 +228,6 @@ window.GARDEN = {
       { label: `Instagram`, show: `@dyahukd`,  link: `https://www.instagram.com/dyahukd/` },
       { label: `Blog`,      show: `My Blog`,    link: `https://dyahukd.blogspot.com/` },
       { label: `GitHub`,    show: `dyahukd`,    link: `https://github.com/dyahukd` },
-      { label: `Email`,     show: `Mail Me`,           link: `dyah.ukd@gmail.com` },
     ],
   },
 
