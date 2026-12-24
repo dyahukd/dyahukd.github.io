@@ -1,0 +1,30 @@
+<!DOCTYPE html>
+<html lang="en" data-mood="night">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Dyah Utami</title>
+<meta name="description" content="Dyah Utami, Informatics student at ITS. A portfolio in a waterlily garden: projects, experience and skills.">
+<link rel="icon" type="image/png" href="pond/icon.png">
+<link rel="stylesheet" href="css/style.css">
+</head>
+<body>
+<canvas id="pond" aria-hidden="true"></canvas>
+<main id="home">
+  <h1>hi, i’m <em>dyah utami</em></h1>
+  <p class="line">welcome to my little waterlily garden :)</p>
+  <nav id="menu" aria-label="Main"></nav>
+  <button id="moon" type="button" aria-label="Change night to day"></button>
+</main>
+<div id="page" hidden></div>
+<button id="music" type="button" aria-pressed="false"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 18V6l10-2v12"/><circle cx="6.5" cy="18" r="2.5"/><circle cx="16.5" cy="16" r="2.5"/></svg><i aria-hidden="true"><b></b><b></b><b></b></i><span>play music</span></button>
+<dialog id="viewer" aria-label="Photo"><img alt=""><p></p>
+  <button id="prev" type="button" aria-label="Previous photo"><svg viewBox="0 0 24 24"><path d="M15 5l-7 7 7 7"/></svg></button>
+  <button id="next" type="button" aria-label="Next photo"><svg viewBox="0 0 24 24"><path d="M9 5l7 7-7 7"/></svg></button>
+  <button id="shut" type="button" aria-label="Close"><svg viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18"/></svg></button>
+</dialog>
+<script src="js/content.js"></script>
+<script src="js/pond.js"></script>
+<script src="js/main.js"></script>
+</body>
+</html>
