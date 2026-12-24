@@ -9,7 +9,7 @@ const out = (text, url, cls = 'go') => to(url) && el('a', { className: cls, text
 /* ---------- which pages exist: one with nothing in it leaves the pond and the menu ---------- */
 const some = list => list?.some(s => s.items?.length);
 const G = [
-  { id: 'about', label: 'about me', flower: 'pink', show: C.about, cv: true, body: d => [p(d.lead, 'lead'), ...(d.text ?? []).map(t => p(t))] },
+  { id: 'about', label: 'about me', flower: 'pink', show: C.about, cv: true, body: d => [el('div', { className: 'meet' }, el('div', {}, p(d.lead, 'lead'), ...(d.text ?? []).map(t => p(t))), Coin({ alt: `Portrait of ${C.name ?? 'me'}`, ...d.photo }, (x, y) => Pond.ripple(x, y)))] },
   { id: 'projects', label: 'projects', flower: 'white', show: C.projects?.length && C.projects, body: projects },
   { id: 'experience', label: 'experience', flower: 'lilac', show: some(C.experience) && C.experience, cv: true, body: sections },
   { id: 'publications', label: 'publications', flower: 'white', show: some(C.publications) && C.publications, body: sections },
