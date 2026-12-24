@@ -1,66 +1,232 @@
-// Everything the visitor reads lives here. Edit this file to change the text.
+/*
+  SEMUA ISI WEB ADA DI FILE INI. File lain tidak perlu disentuh.
+
+  Cara edit:
+  1. Ganti hanya tulisan di antara tanda ` dan `   contoh:  name: `JobSeek`,
+  2. Jangan hapus tanda ` dan koma di akhir baris.
+  3. Link tinggal ditempel. Kalau link dikosongkan (``), tombolnya hilang sendiri.
+  4. Mau menambah satu item? Salin satu blok { ... }, tempel di bawahnya, lalu ganti isinya.
+     Mau menghapus? Hapus satu blok dari { sampai },
+*/
 window.GARDEN = {
-  // true: show dashed boxes where something is still missing. Set to false before sharing the site.
-  showDrafts: false,
 
-  cv: '',                 // put the PDF beside index.html and write its name, for example 'cv-dyah-utami.pdf'
-  messageKey: '',         // access key from web3forms.com, so messages arrive in your inbox
+  /* ===== HALAMAN DEPAN ===== */
+  greeting: `hi, i’m`,
+  name: `dyah utami`,
+  tagline: `welcome to my little waterlily garden :)`,
 
-  pages: [
-    { id: 'about', label: 'about me', flower: 'pink', cv: true,
-      lead: "I'm Dyah Utami, an Informatics student at Institut Teknologi Sepuluh Nopember (ITS) in Surabaya.",
-      text: [
-        'I build web apps, mostly with PHP and CodeIgniter 4. What interests me most is software engineering: how a system is put together, and how to improve one that already exists. Away from the keyboard, I take photos.',
-        "I'm looking for an internship where I can keep building with a team."
-      ] },
+  /* ===== CV =====
+     Taruh PDF di sebelah index.html, lalu tulis nama filenya, contoh: `cv-dyah-utami.pdf`
+     Tombol "Download my CV" muncul di about me dan experience. */
+  cv: ``,
 
-    { id: 'projects', label: 'projects', flower: 'white',
-      projects: [
-        { name: 'JobSeek', image: 'pond/jobseek.webp', url: 'https://jobseek.freedev.app', link: 'Visit JobSeek',
-          text: 'A job portal for candidates and hiring teams, made with a friend.', role: 'I built the employer module.', made: 'CodeIgniter 4' },
-        { name: 'Aneka Logistic', image: 'pond/aneka.webp', url: 'https://aneka-logistic.freedev.app', link: 'Visit Aneka Logistic',
-          text: 'A shipping management system with parcel tracking for a Surabaya freight company.', role: 'A course project, not the official site.', made: 'PHP' },
-        { name: 'SLiMS 9 Bulian', url: 'https://github.com/dyahukd/slims9_bulian/tree/fp-reengineering-dyah', link: 'See the code',
-          text: 'Reengineering an open source library system: circulation, membership, and a new look for the public catalogue.', made: 'PHP' },
-        { name: 'ShopEase', text: 'An online store, made as a course project.', made: 'CodeIgniter 4' },
-        { name: 'Tugu Synchro ITS', url: 'https://github.com/windyy-alt/FinalProjectGK', link: 'See the code',
-          text: 'A 3D model of an ITS landmark by a team of three. I modelled the tiered base and the street props.', made: 'Blender' }
-      ] },
 
-    { id: 'experience', label: 'experience', flower: 'lilac', cv: true,
-      sections: [
-        { title: 'Work', rows: [
-          { name: 'School', text: 'One year of work at a school', note: '2023 to 2024', draft: 'Tambahkan: nama sekolah, posisimu, dan 1 atau 2 hal yang kamu kerjakan' } ] },
-        { title: 'Organisations', rows: [], draft: 'Tambahkan: nama organisasi atau kepanitiaan, jabatan, tahun, dan apa hasilnya' },
-        { title: 'Education and training', rows: [
-          { name: 'Informatics, ITS', text: 'Undergraduate degree at Institut Teknologi Sepuluh Nopember, Surabaya', note: 'In progress' },
-          { name: 'AWS Academy', text: 'Cloud Security Foundations, with hands-on labs in access control, encryption and monitoring', note: '2026' } ] }
-      ] },
+  /* ===== ABOUT ME ===== */
+  about: {
+    lead: `I'm Dyah Utami, an Informatics student at Institut Teknologi Sepuluh Nopember (ITS) in Surabaya.`,
+    text: [
+      `I build web apps, mostly with PHP and CodeIgniter 4. What interests me most is software engineering: how a system is put together, and how to improve one that already exists. Away from the keyboard, I take photos.`,
+      `I'm looking for an internship where I can keep building with a team.`,
+    ],
+  },
 
-    // A row can carry a link: { name: 'Title', text: 'Copyright registration no. ...', note: '2025', url: 'https://doi.org/...', link: 'Open the DOI' }
-    { id: 'publications', label: 'publications', flower: 'white',
-      sections: [
-        { title: 'Intellectual property', rows: [], draft: ['HKI 1, yang ada DOI-nya: judul karya, jenis HKI, nomor pencatatan, tahun, link DOI', 'HKI 2: judul karya, jenis HKI, nomor pencatatan, tahun'] },
-        { title: 'Papers', rows: [], draft: 'Kalau ada paper: judul, penulis, jurnal atau konferensi, tahun, link. Kalau belum ada, bagian ini otomatis hilang' }
-      ] },
 
-    // Put pictures in the photos folder, then list them: { src: 'photos/one.jpg', title: 'Morning market', note: 'Surabaya, 2026' }
-    { id: 'photography', label: 'photography', flower: 'pink',
-      photos: [] },
+  /* ===== PROJECTS =====
+     Dua yang pertama tampil besar, sisanya tampil kecil di bawahnya. Tinggal tukar urutannya.
+     Gambar ada di folder images/projects, ukuran paling pas 960 x 540. */
+  projects: [
+    {
+      name: `JobSeek`,
+      text: `A job portal for candidates and hiring teams, made with a friend.`,
+      role: `I built the employer module.`,
+      made: `CodeIgniter 4`,
+      image: `images/projects/jobseek.webp`,
+      link: `https://jobseek.freedev.app`,
+      button: `Visit JobSeek`,
+    },
+    {
+      name: `Aneka Logistic`,
+      text: `A shipping management system with parcel tracking for a Surabaya freight company.`,
+      role: `A course project, not the official site.`,
+      made: `PHP`,
+      image: `images/projects/aneka-logistic.webp`,
+      link: `https://aneka-logistic.freedev.app`,
+      button: `Visit Aneka Logistic`,
+    },
+    {
+      name: `Petak`,
+      text: `A pixel-art sudoku garden with four levels and a new puzzle every game.`,
+      role: ``,
+      made: `JavaScript`,
+      image: `images/projects/petak.webp`,
+      link: `https://dyahukd.github.io/petak/`,
+      button: `Play Petak`,
+    },
+    {
+      name: `Iring`,
+      text: `A piano in the browser. Pick a song, follow the blue keys, and the accompaniment keeps up with you.`,
+      role: ``,
+      made: `JavaScript`,
+      image: `images/projects/iring.webp`,
+      link: `https://dyahukd.github.io/piano/`,
+      button: `Play Iring`,
+    },
+    {
+      name: `whimsdy`,
+      text: `A whimsical photobooth with playful frames, coloured lighting and dot stickers.`,
+      role: ``,
+      made: `JavaScript`,
+      image: `images/projects/whimsdy.webp`,
+      link: ``,                      // tempel link whimsdy di sini kalau sudah online. Selama kosong, tertulis "Coming soon"
+      button: `Open whimsdy`,
+    },
+  ],
 
-    { id: 'skills', label: 'skills', flower: 'lilac',
-      sections: [ { rows: [
-        { name: 'Web development', text: 'PHP, CodeIgniter 4, HTML, CSS, JavaScript', note: 'Used in JobSeek, Aneka Logistic and ShopEase' },
-        { name: 'Improving existing code', text: 'Code analysis, refactoring, Git, GitHub', note: 'Used in SLiMS 9 Bulian' },
-        { name: 'Cloud security', text: 'S3 policies, security groups, KMS, CloudTrail', note: 'Practised in AWS Academy labs' },
-        { name: '3D and simulation', text: 'Blender, JaamSim', note: 'Used in Tugu Synchro ITS and an assembly line simulation' } ] } ] },
 
-    { id: 'hello', label: 'say hi', flower: 'white', message: true,
-      lead: 'Have an internship, a project, or a koi fact to share?',
-      links: [
-        { label: 'GitHub', show: 'dyahukd', url: 'https://github.com/dyahukd' },
-        { label: 'LinkedIn', show: '', url: '', draft: 'link LinkedIn' },
-        { label: 'Email', show: '', url: '', draft: 'alamat email' }
-      ] }
-  ]
+  /* ===== EXPERIENCE =====
+     Satu organisasi bisa punya beberapa jabatan: tinggal tambah baris di dalam roles. */
+  experience: [
+    {
+      title: `Work`,
+      items: [
+        {
+          name: `Pondok Pesantren Rafah Putri Bogor`,
+          text: `One sentence about what you did there.`,
+          roles: [
+            { role: `Teacher, Administration Staff, Data & Multimedia Staff`, year: `2023 to 2024` },
+          ],
+        },
+      ],
+    },
+    {
+      title: `Organisations`,
+      items: [
+        {
+          name: `Schematics ITS`,
+          text: `One sentence about what you did or achieved here.`,
+          roles: [
+            { role: `Expert Staff`, year: `2026` },
+            { role: `Staff`, year: `2025` },
+          ],
+        },
+        {
+          name: `ITS Global Engagement`,
+          text: `One sentence about what you did or achieved here.`,
+          roles: [
+            { role: `Buddy Department`, year: `2024` },
+            { role: `Liaison Officer`, year: `2024` },
+          ],
+        },
+        {
+          name: `UKM Karate-Do ITS`,
+          text: `One sentence about what you did or achieved here.`,
+          roles: [
+            { role: `Media, Information and Communication`, year: `2025` },
+          ],
+        },
+      ],
+    },
+    {
+      title: `Education and Training`,
+      items: [
+        {
+          name: `Pondok Modern Darussalam Gontor`,
+          text: ``,
+          roles: [
+            { role: `Student`, year: `2019-2023` },
+          ],
+        },
+        {
+          name: `Institut Teknologi Sepuluh Nopember`,
+          text: ``,
+          roles: [
+            { role: `Undergraduate degree in Informatics`, year: `In progress` },
+          ],
+        },
+      ],
+    },
+  ],
+
+
+  /* ===== PUBLICATIONS =====
+     Untuk DOI, tempel link lengkapnya, contoh: `https://doi.org/10.xxxx/xxxxx` */
+  publications: [
+    {
+      title: `Registered works (HKI)`,
+      items: [
+        {
+          name: `Title of your first work`,
+          text: `Type of registration, registration number`,
+          year: `2025`,
+          link: `https://doi.org/`,
+          button: `Open the DOI`,
+        },
+        {
+          name: `Title of your second work`,
+          text: `Type of registration, registration number`,
+          year: `2025`,
+          link: ``,
+          button: `See the certificate`,
+        },
+      ],
+    },
+    /* Kalau nanti punya paper, hapus baris ini dan baris penutup komentarnya di bawah.
+    {
+      title: `Papers`,
+      items: [
+        {
+          name: `Title of your paper`,
+          text: `Authors, journal or conference`,
+          year: `2026`,
+          link: `https://doi.org/`,
+          button: `Read the paper`,
+        },
+      ],
+    },
+    */
+  ],
+
+
+  /* ===== PHOTOGRAPHY =====
+     Foto TIDAK perlu ditulis di sini. Cukup masukkan filenya ke folder:
+        photos/landscape
+        photos/portrait
+     lalu git push. Semua foto di folder itu muncul sendiri.
+     Pakai JPG, PNG atau WebP. HEIC dari iPhone harus diubah ke JPG dulu.
+     Nama file jadi judul foto: pantai-malang.jpg tertulis "pantai malang".
+     Nama kamera seperti IMG_1234.jpg tidak ditampilkan.
+     Foto yang namanya diawali "contoh" hilang sendiri begitu ada foto lain di foldernya. */
+  photography: {
+    lead: `Little moments I caught with my camera.`,
+  },
+
+
+  /* ===== SKILLS ===== */
+  skills: [
+    { name: `Web development`, text: `PHP, CodeIgniter 4, HTML, CSS, JavaScript`, note: `Used in JobSeek and Aneka Logistic` },
+    { name: `Improving existing code`, text: `Code analysis, refactoring, Git, GitHub`, note: `Practised on SLiMS 9 Bulian, an open source library system` },
+    { name: `Cloud security`, text: `S3 policies, security groups, KMS, CloudTrail`, note: `Practised in AWS Academy labs` },
+    { name: `3D and simulation`, text: `Blender, JaamSim`, note: `Used in a 3D landmark model and an assembly line simulation` },
+  ],
+
+
+  /* ===== SAY HI =====
+     show = tulisan yang tampil, link = alamat yang dibuka. */
+  hello: {
+    lead: `Have an internship, a project, or a koi fact to share?`,
+    links: [
+      { label: `LinkedIn`,  show: `Dyah Utami`, link: `https://www.linkedin.com/dyahukd/` },
+      { label: `Instagram`, show: `@username`,  link: `https://www.instagram.com/dyahukd/` },
+      { label: `Blog`,      show: `My blog`,    link: `https://dyahukd.blogspot.com/` },
+      { label: `GitHub`,    show: `dyahukd`,    link: `https://github.com/dyahukd` },
+      { label: `Email`,     show: ``,           link: `dyahforcareer@gmail.com` },
+    ],
+  },
+
+  /* Kotak pesan yang masuk ke emailmu: daftar di web3forms.com, lalu tempel access key-nya di sini.
+     Selama kosong, kotak pesannya tidak tampil. */
+  messageKey: ``,
+
+  /* Nama repo GitHub tempat web ini disimpan. Dipakai untuk membaca isi folder photos. */
+  repo: `dyahukd/dyahukd.github.io`,
 };

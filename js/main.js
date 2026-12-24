@@ -1,38 +1,91 @@
 {
-const { pages, showDrafts, cv, messageKey } = window.GARDEN;
-// With drafts off, a page that has nothing to show yet leaves the pond and the menu until it is filled in.
-const filled = d => showDrafts || d.lead || d.text || d.projects?.length || d.photos?.length || d.sections?.some(s => s.rows.length);
-const G = pages.filter(filled), $ = id => document.getElementById(id), root = document.documentElement;
+const C = window.GARDEN, { cv, messageKey, repo } = C, $ = id => document.getElementById(id), root = document.documentElement;
 const el = (tag, props = {}, ...kids) => { const { aria, ...rest } = props, n = Object.assign(document.createElement(tag), rest); if (aria) for (const k in aria) n.setAttribute('aria-' + k, aria[k]); n.append(...kids.filter(Boolean)); return n; };
-const out = (text, url, cls = 'go') => el('a', { className: cls, textContent: text, href: url, target: '_blank', rel: 'noopener' });
 const p = (text, cls = '') => text && el('p', { textContent: text, className: cls });
-const todo = text => showDrafts && text && el('p', { className: 'draft', textContent: text, lang: 'id' });
+// a pasted link may lack its beginning: "linkedin.com/in/me" and "me@mail.com" work too
+const to = u => { u = (u ?? '').trim(); return !u || /^[a-z][a-z0-9+.-]*:/i.test(u) ? u : /^[^\s/]+@[^\s/]+$/.test(u) ? 'mailto:' + u : 'https://' + u.replace(/^\/+/, ''); };
+const out = (text, url, cls = 'go') => to(url) && el('a', { className: cls, textContent: text || 'Open', href: to(url), target: '_blank', rel: 'noopener' });
+
+/* ---------- which pages exist: one with nothing in it leaves the pond and the menu ---------- */
+const some = list => list?.some(s => s.items?.length);
+const G = [
+  { id: 'about', label: 'about me', flower: 'pink', show: C.about, cv: true, body: d => [p(d.lead, 'lead'), ...(d.text ?? []).map(t => p(t))] },
+  { id: 'projects', label: 'projects', flower: 'white', show: C.projects?.length && C.projects, body: projects },
+  { id: 'experience', label: 'experience', flower: 'lilac', show: some(C.experience) && C.experience, cv: true, body: sections },
+  { id: 'publications', label: 'publications', flower: 'white', show: some(C.publications) && C.publications, body: sections },
+  { id: 'photography', label: 'photography', flower: 'pink', show: C.photography, body: gallery },
+  { id: 'skills', label: 'skills', flower: 'lilac', show: C.skills?.length && C.skills, body: d => sections([{ items: d.map(r => ({ ...r, year: r.note })) }]) },
+  { id: 'hello', label: 'say hi', flower: 'white', show: C.hello, message: true, body: hello }
+].filter(g => g.show);
+const h1 = document.querySelector('h1'); if (C.greeting && C.name) h1.replaceChildren(C.greeting + ' ', el('em', { textContent: C.name })); if (C.tagline) document.querySelector('.line').textContent = C.tagline;
 
 /* ---------- pages ---------- */
-const cvLine = () => { const n = cv ? el('a', { className: 'cv', href: cv, textContent: 'Download my CV', download: '' }) : todo('Tombol unduh CV muncul di sini setelah file PDF-nya ada'); return n && el('div', { className: 'cvs' }, n); };
-const section = s => (s.rows.length || (showDrafts && s.draft)) && el('section', {}, s.title && el('h3', { className: 'part', textContent: s.title }),
-  s.rows.length > 0 && el('ul', { className: 'rows' }, ...s.rows.map(r => el('li', {}, el('h3', { textContent: r.name }), el('div', {}, p(r.text), p(r.note, 'soft'), r.url && out(r.link, r.url), todo(r.draft))))), ...[s.draft].flat().map(todo));
-function projects(list) {
-  const words = x => [el('h3', { textContent: x.name }), p(x.text), p(x.role), p(`Made with ${x.made}`, 'soft'), x.url && out(x.link, x.url)];
-  return [ ...list.filter(x => x.image).map(x => el('article', { className: 'big' }, el('img', { src: x.image, alt: `${x.name} home page`, width: 960, height: 540 }), el('div', {}, ...words(x)))),
-    el('div', { className: 'small' }, ...list.filter(x => !x.image).map(x => el('article', {}, ...words(x)))) ];
+const cvLine = () => cv && el('div', { className: 'cvs' }, el('a', { className: 'cv', href: cv, textContent: 'Download my CV', download: '' }));
+function sections(list) {
+  const row = r => el('li', {}, el('h3', { textContent: r.name }), el('div', {},
+    ...(r.roles ?? []).map(x => el('p', { className: 'role' }, el('strong', { textContent: x.role }), x.year && el('span', { className: 'soft', textContent: x.year }))), p(r.text), p(r.year, 'soft'), out(r.button, r.link)));
+  return list.filter(s => s.items?.length).map(s => el('section', {}, s.title && el('h3', { className: 'part', textContent: s.title }), el('ul', { className: 'rows' }, ...s.items.map(row))));
 }
-function gallery(list) {
-  if (list.length) return el('div', { className: 'photos' }, ...list.map((f, i) => { const b = el('button', { type: 'button', aria: { label: `Open photo: ${f.title ?? i + 1}` } }, el('img', { src: f.src, alt: f.title ?? '', loading: 'lazy' })); b.onclick = () => show(i); return b; }));
-  if (!showDrafts) return p('The first photos are on their way.', 'lead');
-  return el('div', { className: 'photos' }, ...['4/5', '1/1', '3/2', '3/4', '4/3', '4/5'].map((r, i) => { const d = todo(`foto ${i + 1}`); d.style.aspectRatio = r; return d; }));
+function projects(list) {
+  const card = (x, cls) => {
+    const img = x.image && el('img', { src: x.image, alt: `${x.name} screen`, width: 960, height: 540 }); if (img) img.onerror = () => img.remove();
+    return el('article', { className: cls }, img, el('div', {}, el('h3', { textContent: x.name }), p(x.text), p(x.role), p(x.made && `Made with ${x.made}`, 'soft'), out(x.button, x.link) || p('Coming soon', 'soon')));
+  };
+  return [...list.slice(0, 2).map(x => card(x, 'big')), list.length > 2 && el('div', { className: 'small' }, ...list.slice(2).map(x => card(x, '')))];
+}
+
+/* ---------- photos: whatever is in photos/landscape and photos/portrait shows up by itself ---------- */
+const ALBUMS = ['landscape', 'portrait'], home = /^(localhost|127\.|\[::1\]|192\.168\.)/.test(location.hostname), PIC = /\.(jpe?g|png|webp|gif|avif)$/i;
+const album = f => ALBUMS.find(a => f.path.startsWith(`photos/${a}/`));
+async function ask(url, pick) { const r = await fetch(url, { signal: AbortSignal.timeout(7000) }); if (!r.ok) throw Error(r.status); return pick(r); }
+async function find() {
+  const tries = [
+    // on your own computer: read the folders themselves, so photos show before they are pushed
+    home && (async () => (await Promise.all(ALBUMS.map(a => ask(`photos/${a}/`, async r => [...new DOMParser().parseFromString(await r.text(), 'text/html').links].map(l => ({ path: `photos/${a}/` + decodeURIComponent(l.getAttribute('href').split(/[?#]/)[0].split('/').filter(Boolean).pop() ?? '') })))))).flat()),
+    () => ask(`https://api.github.com/repos/${repo}/git/trees/main?recursive=1`, async r => (await r.json()).tree.map(f => ({ path: f.path, v: f.sha?.slice(0, 8) }))),
+    () => ask(`https://data.jsdelivr.com/v1/packages/gh/${repo}@main?structure=flat`, async r => (await r.json()).files.map(f => ({ path: f.name.slice(1), v: f.hash?.slice(0, 8) }))),
+    () => JSON.parse(localStorage.getItem('photos')) ?? []
+  ].filter(Boolean);
+  for (const t of tries) try {
+    const list = (await t()).filter(f => PIC.test(f.path) && album(f)); if (!list.length) continue;
+    try { localStorage.setItem('photos', JSON.stringify(list)); } catch {}
+    return list.sort((a, b) => a.path.localeCompare(b.path, undefined, { numeric: true }));
+  } catch {}
+  return [];
+}
+const file = f => f.path.split('/').pop(), url = f => f.path.split('/').map(encodeURIComponent).join('/');
+// big camera files are shown through wsrv.nl, a free image resizer, so the page stays quick; if it is away, the original is used
+const sized = (f, w) => home ? url(f) : `https://wsrv.nl/?url=${encodeURIComponent(location.host + '/' + url(f) + (f.v ? '?v=' + encodeURIComponent(f.v) : ''))}&w=${w}&we&output=webp&q=82`;
+const titled = f => { const t = file(f).replace(PIC, '').replace(/[\s_-]*\(\d+\)$/, ''); return /^(contoh|_?img|_?dsc|dscf|dcim|_?mg|pxl|mvimg|photo|foto|image|gambar|screenshot|whatsapp|wa|p|vid)?[\s_.\d-]*(wa\d+|hdr|edit(ed)?)?$/i.test(t) || /^(whatsapp|screenshot)/i.test(t) ? '' : t.replace(/[-_]+/g, ' ').trim(); };
+let roll = [], open = 'landscape', finding = null;
+function gallery(d) {
+  const tabs = el('div', { className: 'tabs' }), wall = el('div', { className: 'photos' }), say = p('Gathering the photos.', 'soft');
+  const hang = (all, a) => {
+    open = a; roll = all[a]; wall.className = 'photos ' + a; for (const t of tabs.children) t.setAttribute('aria-pressed', t.textContent === a);
+    wall.replaceChildren(...roll.map((f, i) => {
+      const img = el('img', { alt: titled(f), loading: 'lazy', decoding: 'async' }), b = el('button', { type: 'button', aria: { label: `Open photo ${i + 1}${titled(f) && ': ' + titled(f)}` } }, img);
+      img.onload = () => b.classList.add('in'); img.onerror = () => { if (img.dataset.own || home) b.remove(); else { img.dataset.own = 1; img.src = url(f); } };
+      img.src = sized(f, 900); b.onclick = () => show(i); return b;
+    }));
+  };
+  (finding ??= find()).then(list => {
+    const all = {}; for (const a of ALBUMS) { const mine = list.filter(f => album(f) === a), real = mine.filter(f => !/^contoh/i.test(file(f))); all[a] = real.length ? real : mine; }
+    const has = ALBUMS.filter(a => all[a].length); if (!has.length) { finding = null; say.textContent = 'The first photos are on their way.'; return; }
+    say.remove(); if (has.length > 1) for (const a of has) { const t = el('button', { type: 'button', textContent: a }); t.onclick = () => hang(all, a); tabs.append(t); }
+    hang(all, has.includes(open) ? open : has[0]);
+  });
+  return [p(d.lead, 'lead'), tabs, say, wall];
 }
 
 /* the message box: Web3Forms passes each message on to the inbox that owns the key */
 let note = { name: '', email: '', message: '' };
 function messageBox() {
-  if (!messageKey && !showDrafts) return null;
+  if (!messageKey) return null;
   const field = (id, label, tag, props) => { const f = el(tag, { id: 'msg-' + id, name: id, required: true, value: note[id], ...props }); f.oninput = () => { note[id] = f.value; }; return el('label', {}, label, f); };
   const trap = el('input', { type: 'checkbox', name: 'botcheck', className: 'trap', tabIndex: -1, aria: { hidden: 'true' } }), say = el('output'), send = el('button', { className: 'send', textContent: 'Send message' });
-  const form = el('form', {}, field('name', 'Your name', 'input', { autocomplete: 'name', maxLength: 100 }), field('email', 'Your email', 'input', { type: 'email', autocomplete: 'email', maxLength: 200 }), field('message', 'Message', 'textarea', { maxLength: 4000 }), trap, send, say, !messageKey && todo('Kotak ini belum tersambung ke emailmu'));
+  const form = el('form', {}, field('name', 'Your name', 'input', { autocomplete: 'name', maxLength: 100 }), field('email', 'Your email', 'input', { type: 'email', autocomplete: 'email', maxLength: 200 }), field('message', 'Message', 'textarea', { maxLength: 4000 }), trap, send, say);
   form.onsubmit = async e => {
     e.preventDefault(); if (trap.checked) return;
-    if (!messageKey) { say.textContent = 'This message box is not connected yet, so nothing was sent.'; return; }
     send.disabled = true; say.textContent = 'Sending your message.';
     try {
       const r = await fetch('https://api.web3forms.com/submit', { method: 'POST', headers: { 'Content-Type': 'application/json', Accept: 'application/json' }, body: JSON.stringify({ access_key: messageKey, subject: `New message from ${note.name}`, from_name: 'Waterlily garden', ...note }) });
@@ -44,16 +97,16 @@ function messageBox() {
   return form;
 }
 function hello(d) {
-  const links = el('ul', { className: 'links' }, ...d.links.map(l => l.url ? el('li', {}, el('span', { textContent: l.label }), out(l.show, l.url, '')) : showDrafts && el('li', {}, el('span', { textContent: l.label }), todo(`Tambahkan: ${l.draft}`))));
-  return el('div', { className: 'hello' }, messageBox(), links);
+  const links = el('ul', { className: 'links' }, ...(d.links ?? []).filter(l => to(l.link)).map(l => el('li', {}, el('span', { textContent: l.label }), out(l.show || l.label, l.link, ''))));
+  return [p(d.lead, 'lead'), el('div', { className: messageKey ? 'hello' : 'hello alone' }, messageBox(), links)];
 }
 function build(d) {
   const next = G[(G.indexOf(d) + 1) % G.length];
   return el('div', { className: 'wrap' },
-    el('header', { className: 'bar' }, el('a', { href: '#home', textContent: 'dyah utami' }),
+    el('header', { className: 'bar' }, el('a', { href: '#home', textContent: C.name || 'home' }),
       el('nav', { aria: { label: 'Pages' } }, ...G.map(g => el('a', { href: '#' + g.id, textContent: g.label, aria: g === d ? { current: 'page' } : null })))),
     el('main', {}, el('div', { className: 'top' }, el('div', { className: 'slot' }), el('h2', { textContent: d.label, tabIndex: -1 })),
-      p(d.lead, 'lead'), ...(d.text ?? []).map(t => p(t)), ...(d.projects ? projects(d.projects) : []), ...(d.sections ?? []).map(section), d.photos && gallery(d.photos), d.links && hello(d), d.cv && cvLine()),
+      ...d.body(d.show), d.cv && cvLine()),
     el('footer', { className: 'end' }, el('a', { href: '#' + next.id, textContent: 'Next: ' + next.label })));
 }
 const page = $('page'), $m = $('tools'); let here = null;
@@ -82,9 +135,9 @@ addEventListener('keydown', e => { if (e.key === 'Escape' && here && !viewer.ope
 /* ---------- photo viewer ---------- */
 const viewer = $('viewer'); let at = 0;
 function show(i) {
-  const list = G.find(g => g.photos).photos, f = list[at = (i + list.length) % list.length];
-  Object.assign(viewer.querySelector('img'), { src: f.src, alt: f.title ?? '' }); viewer.querySelector('p').textContent = [f.title, f.note].filter(Boolean).join(', ');
-  $('prev').hidden = $('next').hidden = list.length < 2; if (!viewer.open) viewer.showModal();
+  const f = roll[at = (i + roll.length) % roll.length], img = viewer.querySelector('img');
+  img.onerror = () => { img.onerror = null; img.src = url(f); }; img.src = sized(f, 2000); img.alt = titled(f); viewer.querySelector('p').textContent = titled(f);
+  $('prev').hidden = $('next').hidden = roll.length < 2; if (!viewer.open) viewer.showModal();
 }
 $('prev').onclick = () => show(at - 1); $('next').onclick = () => show(at + 1); $('shut').onclick = () => viewer.close();
 viewer.addEventListener('click', e => { if (e.target === viewer) viewer.close(); });

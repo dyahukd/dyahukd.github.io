@@ -41,6 +41,8 @@ h1 em{display:inline-block;letter-spacing:-.01em}
 @keyframes sway{0%{transform:scaleY(.25)}50%{transform:scaleY(1)}100%{transform:scaleY(.45)}}
 .bar #tools{position:static;align-self:center}.bar #music{padding:0 12px}.bar #music span{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
 
+#oops{position:fixed;left:16px;right:16px;bottom:16px;z-index:9;margin:0 auto;max-width:560px;padding:16px 20px;border-radius:18px;background:#fff4f6;color:#6b1a3c;font-weight:500}
+
 /* the pages */
 #page{position:fixed;inset:0;overflow:hidden auto;overscroll-behavior:contain;scrollbar-width:thin;scrollbar-color:var(--line) transparent}
 .wrap{width:min(880px,100% - 48px);margin:0 auto;padding:26px 0 0;animation:arrive .7s .25s both}
@@ -67,18 +69,21 @@ p{margin:0 0 18px;max-width:62ch}
 .big p,.small p{margin-bottom:8px}
 .small{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:36px;padding-top:8px}
 .small p{font-size:17px}
+.small img{display:block;width:100%;height:auto;aspect-ratio:16/9;object-fit:cover;border-radius:18px;margin-bottom:18px;box-shadow:0 12px 28px rgba(2,24,24,.28)}
+.soon{font-family:var(--serif);font-style:italic;font-size:22px!important;padding:6px 0}
 .rows{list-style:none;margin:0;padding:0}
 .rows li{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.45fr);gap:4px 36px;padding:26px 0;border-top:1px solid var(--line)}
 .rows li:last-child{border-bottom:1px solid var(--line)}
 .rows h3{margin:0}.rows p{margin:0}.rows .soft{font-size:16px;margin-top:4px}
-.draft{border:1.5px dashed var(--soft);border-radius:18px;padding:13px 18px;color:var(--soft);font-size:16px;line-height:1.45;max-width:none;margin:0}
-.rows .draft,.draft+.draft{margin-top:12px}.photos .draft+.draft{margin-top:0}.cvs .draft{display:inline-block}
-.photos{columns:3 230px;column-gap:18px}
-.photos button,.photos .draft{display:block;width:100%;margin:0 0 18px;break-inside:avoid;border-radius:20px}
-.photos button{padding:0;border:0;background:none;overflow:hidden}
-.photos img{display:block;width:100%;height:auto;transition:transform .6s cubic-bezier(.2,.7,.2,1)}
-.photos button:hover img{transform:scale(1.035)}
-.photos .draft{display:grid;place-items:center}
+.rows .role{display:flex;flex-wrap:wrap;justify-content:space-between;gap:0 20px;max-width:none}.rows .role strong{font-weight:600}.rows .role .soft{margin:0}.rows .role+p:not(.role){margin-top:8px}
+.tabs{display:flex;gap:30px;margin:6px 0 26px}
+.tabs button{border:0;background:none;padding:6px 0 10px;font:400 34px/1.1 var(--serif);color:var(--soft);border-bottom:1.5px solid transparent}
+.tabs button:hover{color:var(--ink)}.tabs button[aria-pressed=true]{color:var(--ink);font-style:italic;border-color:currentColor}
+.photos{column-gap:18px}.photos.landscape{columns:2 300px}.photos.portrait{columns:3 220px}
+.photos button{display:block;width:100%;margin:0 0 18px;break-inside:avoid;padding:0;border:0;border-radius:18px;background:var(--glass);overflow:hidden;aspect-ratio:3/2}
+.photos.portrait button{aspect-ratio:4/5}.photos button.in{aspect-ratio:auto}
+.photos img{display:block;width:100%;height:auto;opacity:0;transition:opacity .5s,transform .6s cubic-bezier(.2,.7,.2,1)}
+.photos .in img{opacity:1}.photos button:hover img{transform:scale(1.03)}
 .hello{display:grid;grid-template-columns:minmax(0,1.35fr) minmax(0,1fr);gap:56px;align-items:start}
 form{display:grid;gap:16px}
 label{display:grid;gap:6px;font-size:16px;font-weight:500}
@@ -88,6 +93,7 @@ textarea{min-height:150px;resize:vertical}
 .send{margin:4px 0 0;justify-self:start}.send:disabled{opacity:.6;cursor:default}
 form output{font-size:16px;color:var(--soft)}
 .links{list-style:none;margin:0;padding:0;display:grid;gap:20px}
+.alone{grid-template-columns:minmax(0,1fr)}.alone .links{grid-template-columns:repeat(2,minmax(0,1fr));gap:30px 36px}
 .links span{display:block;color:var(--soft);font-size:16px}
 .links a{font:400 36px/1.2 var(--serif);text-underline-offset:7px;text-decoration-thickness:1.5px}
 .end{min-height:280px;padding:76px 210px 100px 0}
@@ -102,10 +108,11 @@ form output{font-size:16px;color:var(--soft)}
 #prev{left:18px;top:calc(50% - 25px)}#next{right:18px;top:calc(50% - 25px)}#shut{right:18px;top:18px}
 
 @media(max-width:760px){
-  .big,.small,.hello{grid-template-columns:minmax(0,1fr)}
+  .big,.small,.hello,.alone{grid-template-columns:minmax(0,1fr)}
   .big{gap:20px;margin-bottom:46px}.small{gap:34px}.hello{gap:44px}
   .rows li{grid-template-columns:minmax(0,1fr);padding:22px 0}
-  .photos{columns:2 130px;column-gap:12px}.photos button,.photos .draft{margin-bottom:12px;border-radius:14px}
+  .photos.landscape{columns:1}.photos.portrait{columns:2 130px;column-gap:12px}.photos button{margin-bottom:12px;border-radius:14px}
+  .links a{font-size:32px}
 }
 @media(max-width:640px){
   h1{top:41%;font-size:clamp(66px,20.5vw,116px);line-height:.92}h1 em{display:block}

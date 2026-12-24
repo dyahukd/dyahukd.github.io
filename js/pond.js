@@ -244,7 +244,7 @@ function draw() {
   target(fbo, w, h);
   use(prog.floor); gl.uniform3fv(prog.floor.u.tint, cur.tint); gl.uniform1f(prog.floor.u.cover, lerp(cur.cover, .84, view)); gl.bindTexture(gl.TEXTURE_2D, tex.floor); upload(quad, 4, gl.TRIANGLE_STRIP);
   use(prog.sprite); gl.uniform3fv(prog.sprite.u.tint, cur.tint);
-  const sh = lerp(.62, .26, cur.day), sy = cb.scroll?.() ?? 0, soft = calm.matches || paused, fade = soft ? clamp(1 - view * 1.6, 0, 1) : 1, fish = fade < .01 ? [] : koi.filter(k => !(here && gone(k)));
+  const sh = lerp(.62, .26, cur.day), sy = cb.scroll?.() ?? 0, soft = calm.matches || paused, fade = soft ? clamp(1 - view * 1.6, 0, 1) : clamp(1 - (view - .92) / .065, 0, 1), fish = fade < .01 ? [] : koi.filter(k => !(here && gone(k)));
   // home leaves slip outwards and fade while a page is open; page leaves do the reverse
   const leaves = [], flowers = [], out = 1 + (soft ? 0 : view * .22), homeA = clamp(1 - view * 1.25, 0, 1);
   const hx = x => W / 2 + (x - W / 2) * out, hy = y => H / 2 + (y - H / 2) * out;

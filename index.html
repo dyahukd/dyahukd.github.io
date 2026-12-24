@@ -6,7 +6,7 @@
 <title>Dyah Utami</title>
 <meta name="description" content="Dyah Utami, Informatics student at ITS. A portfolio in a waterlily garden: projects, experience and skills.">
 <link rel="icon" type="image/png" href="pond/icon.png">
-<link rel="stylesheet" href="css/style.css?v=2">
+<link rel="stylesheet" href="css/style.css?v=3">
 </head>
 <body>
 <canvas id="pond" aria-hidden="true"></canvas>
@@ -24,8 +24,12 @@
   <button id="next" type="button" aria-label="Next photo"><svg viewBox="0 0 24 24"><path d="M9 5l7 7-7 7"/></svg></button>
   <button id="shut" type="button" aria-label="Close"><svg viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18"/></svg></button>
 </dialog>
-<script src="js/content.js?v=2"></script>
-<script src="js/pond.js?v=2"></script>
-<script src="js/main.js?v=2"></script>
+<script>
+// if a comma or a ` goes missing in content.js, say where instead of showing an empty pond
+addEventListener('error', e => { if (!/content\.js/.test(e.filename || '')) return; const b = document.createElement('p'); b.id = 'oops'; b.textContent = `Ada yang keliru di js/content.js, sekitar baris ${e.lineno} atau tepat di atasnya. Biasanya koma atau tanda \` yang terhapus.`; document.body.append(b); });
+</script>
+<script src="js/content.js?v=3"></script>
+<script src="js/pond.js?v=3"></script>
+<script src="js/main.js?v=3"></script>
 </body>
 </html>
