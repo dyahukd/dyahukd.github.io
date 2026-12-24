@@ -31,7 +31,7 @@ function projects(list) {
     const img = x.image && el('img', { src: x.image, alt: `${x.name} screen`, width: 960, height: 540 }); if (img) img.onerror = () => img.remove();
     return el('article', { className: cls }, img, el('div', {}, el('h3', { textContent: x.name }), p(x.text), p(x.role), p(x.made && `Made with ${x.made}`, 'soft'), out(x.button, x.link) || p('Coming soon', 'soon')));
   };
-  return [...list.slice(0, 2).map(x => card(x, 'big')), list.length > 2 && el('div', { className: 'small' }, ...list.slice(2).map(x => card(x, '')))];
+  return list.map(x => card(x, 'big'));
 }
 
 /* ---------- photos: whatever is in photos/landscape and photos/portrait shows up by itself ---------- */

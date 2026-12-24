@@ -72,13 +72,22 @@ window.GARDEN = {
       button: `Play Iring`,
     },
     {
-      name: `whimsdy`,
+      name: `Whimsdy`,
       text: `A whimsical photobooth with playful frames, coloured lighting and dot stickers.`,
       role: ``,
       made: `JavaScript`,
       image: `images/projects/whimsdy.webp`,
-      link: ``,                      // tempel link whimsdy di sini kalau sudah online. Selama kosong, tertulis "Coming soon"
+      link: `https://dyahukd.github.io/whimsdy/`,                      // tempel link whimsdy di sini kalau sudah online. Selama kosong, tertulis "Coming soon"
       button: `Open whimsdy`,
+    },
+    {
+      name: `LEMORA`,
+      text: `A digital wardrobe that keeps your clothes in one place and helps you plan what to wear.`,
+      role: `Started as a desktop app, now rebuilt for the web.`,
+      made: `JavaScript`,
+      image: `images/projects/lemora.png`,
+      link: `https://dyahukd.github.io/lemora/`,
+      button: `Open LEMORA`,
     },
   ],
 
