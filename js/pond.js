@@ -1,7 +1,7 @@
 // The pond: WebGL2, no libraries.
 // Each frame: 1) floor, shadows and koi go into a texture; 2) the water bends and lights it; 3) pads and blooms float on top.
 window.Pond = (() => {
-const KOI = ['kohaku', 'pink', 'gold', 'blue'], BLOOM = ['pink', 'white', 'lilac'], FRAMES = 8, REST = 5 / 7;
+const KOI = ['kohaku', 'pink', 'gold', 'blue', 'white'], BLOOM = ['pink', 'white', 'lilac'], FRAMES = 8, REST = 5 / 7;
 const TAU = Math.PI * 2, clamp = (x, a, b) => Math.min(b, Math.max(a, x)), lerp = (a, b, t) => a + (b - a) * t;
 // Phones ask for reduced motion in battery saver too, so the pond keeps living there, only softer:
 // a little slower, no darting, no swooping page changes. The pause button stops it completely.
@@ -118,7 +118,7 @@ const koiLen = () => clamp(Math.min(W, H) * .43, 200, 390);
 const gone = k => { const L = koiLen(), t = k.sp[N - 1]; const o = (x, y) => x < -L * .3 || x > W + L * .3 || y < -L * .3 || y > H + L * .3; return o(k.x, k.y) && o(t[0], t[1]); };
 function comeBack(k, i) {                                    // slip in from just past an edge, tail still outside
   k.wt = 0; k.hurry = now + 2.6; if (!gone(k)) return;
-  const L = koiLen(), left = i % 2 === 0; k.x = left ? 0 : W; k.y = H * [.22, .3, .62, .55][i % 4]; k.h = left ? .15 : Math.PI - .15; k.turn = 0; k.v = L * .4;
+  const L = koiLen(), left = i % 2 === 0; k.x = left ? 0 : W; k.y = H * [.22, .3, .62, .55, .8][i % 5]; k.h = left ? .15 : Math.PI - .15; k.turn = 0; k.v = L * .4;
   k.sp = k.sp.map((_, n) => [k.x - Math.cos(k.h) * n * L / N, k.y - Math.sin(k.h) * n * L / N]);
 }
 function swim(k, dt) {
@@ -256,7 +256,7 @@ function draw() {
     const c = Math.cos(m.tilt), n = Math.sin(m.tilt); leaves.push([{ k: l.k, a: l.a + m.tilt, ph: 0, fixed: true }, x + (l.dx * c - l.dy * n) * r, y + (l.dx * n + l.dy * c) * r, r * l.s, m.alpha]); flowers.push([m.kind, x, y, r * 1.12, m.a + m.tilt + g * .5, m.open, m.alpha, 1.05]); }
   for (const k of fish) drawKoi(k, 22 * U, 34 * U, { shadow: 1, blur: 4.6, alpha: sh * .8 * fade });
   for (const [p, x, y, r, al] of leaves) leaf(p, x + 20 * U, y + 30 * U, r * 1.07, p.a, { shadow: 1, blur: 4.6, alpha: sh * al });
-  for (const k of fish) drawKoi(k, 0, 0, { alpha: fade, water: lerp(.14, .06, cur.day), light: cur.light.map(v => v * 1.04) });
+  for (const k of fish) drawKoi(k, 0, 0, { alpha: fade, water: lerp(k.kind === 'white' ? .27 : .14, .06, cur.day), light: cur.light.map(v => v * 1.04) });
   target(null, w, h);
   use(prog.water); const u = prog.water.u; gl.bindTexture(gl.TEXTURE_2D, scene);
   gl.uniform1f(u.time, now); gl.uniform1f(u.caus, cur.caus * lerp(1, .4, view)); gl.uniform1f(u.vig, cur.vig); gl.uniform1f(u.day, cur.day); gl.uniform1f(u.U, U); gl.uniform3fv(u.edge, cur.edge); gl.uniform3f(u.moon, moon.x, lerp(moon.y, -moon.r * 6, view), moon.r);
