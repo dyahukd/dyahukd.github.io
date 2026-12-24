@@ -3,7 +3,9 @@
 window.Pond = (() => {
 const KOI = ['kohaku', 'pink', 'gold', 'blue'], BLOOM = ['pink', 'white', 'lilac'], FRAMES = 8, REST = 5 / 7;
 const TAU = Math.PI * 2, clamp = (x, a, b) => Math.min(b, Math.max(a, x)), lerp = (a, b, t) => a + (b - a) * t;
-const calm = matchMedia('(prefers-reduced-motion: reduce)');
+// Phones ask for reduced motion in battery saver too, so the pond keeps living there, only softer:
+// a little slower, no darting, no swooping page changes. The pause button stops it completely.
+const calm = matchMedia('(prefers-reduced-motion: reduce)'); let paused = false;
 // tint, how much it covers the floor, light on the plants, caustic strength, edge colour
 const MOOD = {
   night: { tint: [.045, .20, .195], cover: .66, light: [.86, .91, .92], caus: .085, edge: [.012, .075, .08], vig: .72, day: 0 },
@@ -202,7 +204,7 @@ function layoutPage(m) {
   }
   const s = W < 640 ? .72 : 1, x = m.right - 74 * s, y = m.height - 112 * s, big = newPad(x, y, 80 * s, 0, 3.6), wee = newPad(x - 112 * s, y + 52 * s, 38 * s, 3, .8);
   wet.push(big, wee); wetBlooms.push(newBloom(big, -.08, -.1, 56 * s, menuDef.find(d => d.id === here)?.flower ?? 'pink', 1.1));
-  if (calm.matches) still();
+  if (paused) still();
 }
 function push(o, dt, amount, sy = 0) { for (const r of ripples) { const age = now - r.t, d = Math.hypot(o.x - r.x, o.y - sy - r.y) || 1, w = d - age * 150 * r.u; if (Math.abs(w) < 26) { const f = amount * Math.exp(-age * 1.2) * dt * r.s; o.vx += (o.x - r.x) / d * f; o.vy += (o.y - sy - r.y) / d * f; } } }
 function ripple(x, y, s = 1) { ripples.push({ x, y, t: now, s, u: clamp(Math.sqrt(W * H) / 1150, .6, 1.35) }); if (ripples.length > 12) ripples.shift(); }
@@ -242,9 +244,9 @@ function draw() {
   target(fbo, w, h);
   use(prog.floor); gl.uniform3fv(prog.floor.u.tint, cur.tint); gl.uniform1f(prog.floor.u.cover, lerp(cur.cover, .84, view)); gl.bindTexture(gl.TEXTURE_2D, tex.floor); upload(quad, 4, gl.TRIANGLE_STRIP);
   use(prog.sprite); gl.uniform3fv(prog.sprite.u.tint, cur.tint);
-  const sh = lerp(.62, .26, cur.day), sy = cb.scroll?.() ?? 0, hide = calm.matches && here, fish = hide ? [] : koi.filter(k => !(here && gone(k)));
+  const sh = lerp(.62, .26, cur.day), sy = cb.scroll?.() ?? 0, soft = calm.matches || paused, fade = soft ? clamp(1 - view * 1.6, 0, 1) : 1, fish = fade < .01 ? [] : koi.filter(k => !(here && gone(k)));
   // home leaves slip outwards and fade while a page is open; page leaves do the reverse
-  const leaves = [], flowers = [], out = 1 + view * .22, homeA = clamp(1 - view * 1.25, 0, 1);
+  const leaves = [], flowers = [], out = 1 + (soft ? 0 : view * .22), homeA = clamp(1 - view * 1.25, 0, 1);
   const hx = x => W / 2 + (x - W / 2) * out, hy = y => H / 2 + (y - H / 2) * out;
   if (homeA > .01) { for (const p of pads) leaves.push([p, hx(p.x), hy(p.y), p.r, homeA]); for (const b of blooms) flowers.push([b.kind, hx(b.pad.x + b.dx), hy(b.pad.y + b.dy), b.r, b.a, b.open, homeA, 1]); }
   if (pageAlpha > .01) { const seen = (y, r) => y > -r * 2 && y < H + r * 2;
@@ -252,9 +254,9 @@ function draw() {
     for (const b of wetBlooms) if (seen(b.pad.y - sy, b.r)) flowers.push([b.kind, b.pad.x + b.dx, b.pad.y + b.dy - sy, b.r, b.a, b.open, pageAlpha, 1]); }
   for (const m of menu) { if (m.alpha < .01) continue; const g = m.go, x = slot ? lerp(m.x, slot.x, g) : m.x, y = slot ? lerp(m.y, slot.y - sy, g) : m.y, r = slot ? lerp(m.r, slot.r * .84, g) : m.r, l = m.leaf;
     const c = Math.cos(m.tilt), n = Math.sin(m.tilt); leaves.push([{ k: l.k, a: l.a + m.tilt, ph: 0, fixed: true }, x + (l.dx * c - l.dy * n) * r, y + (l.dx * n + l.dy * c) * r, r * l.s, m.alpha]); flowers.push([m.kind, x, y, r * 1.12, m.a + m.tilt + g * .5, m.open, m.alpha, 1.05]); }
-  for (const k of fish) drawKoi(k, 22 * U, 34 * U, { shadow: 1, blur: 4.6, alpha: sh * .8 });
+  for (const k of fish) drawKoi(k, 22 * U, 34 * U, { shadow: 1, blur: 4.6, alpha: sh * .8 * fade });
   for (const [p, x, y, r, al] of leaves) leaf(p, x + 20 * U, y + 30 * U, r * 1.07, p.a, { shadow: 1, blur: 4.6, alpha: sh * al });
-  for (const k of fish) drawKoi(k, 0, 0, { water: lerp(.14, .06, cur.day), light: cur.light.map(v => v * 1.04) });
+  for (const k of fish) drawKoi(k, 0, 0, { alpha: fade, water: lerp(.14, .06, cur.day), light: cur.light.map(v => v * 1.04) });
   target(null, w, h);
   use(prog.water); const u = prog.water.u; gl.bindTexture(gl.TEXTURE_2D, scene);
   gl.uniform1f(u.time, now); gl.uniform1f(u.caus, cur.caus * lerp(1, .4, view)); gl.uniform1f(u.vig, cur.vig); gl.uniform1f(u.day, cur.day); gl.uniform1f(u.U, U); gl.uniform3fv(u.edge, cur.edge); gl.uniform3f(u.moon, moon.x, lerp(moon.y, -moon.r * 6, view), moon.r);
@@ -268,11 +270,11 @@ function draw() {
 let slow = 0, seen = 0, trail = 0;
 function frame(t) {
   raf = requestAnimationFrame(frame); const dt = Math.min(.05, (t - last) / 1000 || .016), real = t - last; last = t;
-  step(dt); draw();
+  step(calm.matches ? dt * .8 : dt); draw();
   if (++seen > 40 && real < 400) { slow = lerp(slow, real, .06); if (slow > 27 && quality > .55) { quality *= .82; seen = 0; slow = 16; size(true); } }
 }
-const wake = () => { cancelAnimationFrame(raf); if (!ready) return; if (calm.matches) { for (let i = 0; i < 70; i++) { step(.05); } ripples = []; draw(); } else if (!document.hidden) { last = performance.now(); raf = requestAnimationFrame(frame); } };
-const still = () => { if (ready && calm.matches) { const save = koi; koi = []; for (let i = 0; i < 60; i++) step(.05); koi = save; ripples = []; draw(); } };   // reduced motion: jump to the new state
+const wake = () => { cancelAnimationFrame(raf); if (!ready) return; if (paused) draw(); else if (!document.hidden) { last = performance.now(); raf = requestAnimationFrame(frame); } };
+const still = () => { if (ready && paused) { const save = koi; koi = []; for (let i = 0; i < 60; i++) step(.05); koi = save; ripples = []; draw(); } };   // while paused: jump to the new state
 function size(keep) {
   const w = cv.clientWidth, h = cv.clientHeight; if (!w || !h) return; const changed = w !== W || h !== H, sx = W ? w / W : 1, sy = H ? h / H : 1; W = w; H = h;
   S = Math.min(devicePixelRatio || 1, 2) * quality; cv.width = Math.round(W * S); cv.height = Math.round(H * S);
@@ -286,7 +288,7 @@ function size(keep) {
 /* ---------- touch ---------- */
 function tap(x, y) {
   ripple(x, y); ptr.t = -99; const sy = cb.scroll?.() ?? 0;
-  if (!here) for (const k of koi) { const mx = (k.x + k.sp[6][0]) / 2, my = (k.y + k.sp[6][1]) / 2, d = Math.hypot(mx - x, my - y); if (d < 420) { k.dart = clamp(1.25 - d / 480, .35, 1); k.fx = (mx - x) / (d || 1); k.fy = (my - y) / (d || 1); k.wt = 0; } }
+  if (!here) for (const k of koi) { const mx = (k.x + k.sp[6][0]) / 2, my = (k.y + k.sp[6][1]) / 2, d = Math.hypot(mx - x, my - y); if (d < 420) { k.dart = clamp(1.25 - d / 480, .35, 1) * (calm.matches ? .45 : 1); k.fx = (mx - x) / (d || 1); k.fy = (my - y) / (d || 1); k.wt = 0; } }
   const b = (here ? wetBlooms : blooms).findLast(b => Math.hypot(b.pad.x + b.dx - x, b.pad.y + b.dy - sy - y) < Math.max(b.r, 24));
   if (b) { b.kick = .45; b.taps = now - (b.at ?? -9) < 2.5 ? b.taps + 1 : 1; b.at = now; if (b.taps >= 5) { b.taps = 0; cb.onRose?.(); } }
   still();
@@ -304,12 +306,13 @@ async function start(canvas, defs, callbacks) {
   ready = true; cv.style.opacity = 1; wake();
   new ResizeObserver(() => { size(); still(); }).observe(cv);
   document.addEventListener('visibilitychange', wake); calm.addEventListener('change', wake);
-  addEventListener('pointermove', e => { if (e.pointerType === 'mouse') { trail += Math.hypot(e.movementX, e.movementY); if (trail > 95 && !here) { trail = 0; ripple(e.clientX, e.clientY, .2); } ptr.x = e.clientX; ptr.y = e.clientY; ptr.t = now; } });
+  addEventListener('pointermove', e => { if (e.pointerType === 'mouse') { trail += Math.hypot(e.movementX, e.movementY); if (trail > 95 && !here && !calm.matches) { trail = 0; ripple(e.clientX, e.clientY, .2); } ptr.x = e.clientX; ptr.y = e.clientY; ptr.t = now; } });
   cv.addEventListener('click', e => tap(e.clientX, e.clientY));
 }
 return { start, ripple, mood: m => { goal = m; still(); }, hover: (id, on) => { for (const m of menu) if (m.id === id) m.hover = on; still(); }, tap, layoutPage,
   visit: (id, m) => { here = id; if (id) { pageAlpha = 0; layoutPage(m); } else koi.forEach(comeBack); still(); },
-  scrolled: () => { if (ready && calm.matches) draw(); },
+  scrolled: () => { if (ready && paused) draw(); },
+  pause: on => { paused = on; wake(); }, calm,
 
   _step: s => { cancelAnimationFrame(raf); for (let i = 0; i < s * 30; i++) step(1 / 30); draw(); }, _state: () => ({ koi, blooms, pads, menu, W, H, ready, quality }) };
 })();

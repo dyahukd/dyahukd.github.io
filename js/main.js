@@ -56,7 +56,7 @@ function build(d) {
       p(d.lead, 'lead'), ...(d.text ?? []).map(t => p(t)), ...(d.projects ? projects(d.projects) : []), ...(d.sections ?? []).map(section), d.photos && gallery(d.photos), d.links && hello(d), d.cv && cvLine()),
     el('footer', { className: 'end' }, el('a', { href: '#' + next.id, textContent: 'Next: ' + next.label })));
 }
-const page = $('page'), $m = $('music'); let here = null;
+const page = $('page'), $m = $('tools'); let here = null;
 function measure() {
   const slot = page.querySelector('.slot'); if (!slot) return null;
   const s = slot.getBoundingClientRect(), w = page.querySelector('.wrap').getBoundingClientRect(), y = page.scrollTop;
@@ -91,7 +91,7 @@ viewer.addEventListener('click', e => { if (e.target === viewer) viewer.close();
 viewer.addEventListener('keydown', e => { if (e.key === 'ArrowLeft') show(at - 1); if (e.key === 'ArrowRight') show(at + 1); });
 
 /* ---------- music: two copies take turns, and their quiet ends overlap ---------- */
-const music = $m, LAP = 6; let decks = null, deck = 0, playing = false, level = 0, ramp = 0;
+const music = $('music'), LAP = 6; let decks = null, deck = 0, playing = false, level = 0, ramp = 0;
 function fade(to, then) { clearInterval(ramp); ramp = setInterval(() => { level += Math.sign(to - level) * .03; if (Math.abs(to - level) < .031) { level = to; clearInterval(ramp); then?.(); } for (const a of decks) a.volume = level; }, 50); }
 function play(on) {
   playing = on; music.setAttribute('aria-pressed', on); music.lastElementChild.textContent = on ? 'pause music' : 'play music';
@@ -100,6 +100,12 @@ function play(on) {
 }
 music.onclick = () => play(!playing);
 document.addEventListener('visibilitychange', () => { if (playing) document.hidden ? decks.forEach(a => a.pause()) : decks[deck].play().catch(() => {}); });
+
+/* ---------- pause button, for visitors whose device asks for less motion ---------- */
+const still = $('still'), keep = on => { try { localStorage.setItem('pond-paused', on ? '1' : ''); } catch {} }, kept = () => { try { return localStorage.getItem('pond-paused') === '1'; } catch { return false; } };
+function hold(on) { still.setAttribute('aria-pressed', on); still.setAttribute('aria-label', on ? 'Let the water move' : 'Pause the water'); Pond.pause(on); }
+still.onclick = () => { const on = still.getAttribute('aria-pressed') !== 'true'; keep(on); hold(on); };
+const offer = () => { still.hidden = !Pond.calm.matches; hold(Pond.calm.matches && kept()); };
 
 /* ---------- pond ---------- */
 const lilies = G.map(m => {
@@ -124,5 +130,6 @@ Pond.start($('pond'), G, {
   }
 });
 const hot = window.claude?.hot; hot?.snapshot?.(() => ({ note })); hot?.ready?.(s => { if (s?.note) { note = s.note; if (here?.message) { document.body.append($m); page.replaceChildren(); route(); } } });
+offer(); Pond.calm.addEventListener('change', offer);
 route(); document.fonts?.ready.then(() => here && Pond.layoutPage(measure()));
 }

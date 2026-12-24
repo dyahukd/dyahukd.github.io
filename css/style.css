@@ -25,19 +25,21 @@ h1{position:absolute;left:0;right:0;top:45%;transform:translateY(-50%);margin:0;
 h1 em{display:inline-block;letter-spacing:-.01em}
 .line{position:absolute;left:0;right:0;top:calc(45% + clamp(48px,min(6vw,13vh),98px));margin:0;max-width:none;text-align:center;font-size:clamp(17px,1.45vw,21px);letter-spacing:.01em;color:var(--ink);text-shadow:0 0 12px var(--glow),0 0 24px var(--glow)}
 #menu a{position:absolute;left:0;top:0;border-radius:50%;pointer-events:auto;text-decoration:none;will-change:transform}
-#menu span,#music{background:var(--glass);border:1px solid var(--tone,var(--line));border-radius:99px;-webkit-backdrop-filter:blur(7px);backdrop-filter:blur(7px)}
+#menu span,#tools button{background:var(--glass);border:1px solid var(--tone,var(--line));border-radius:99px;-webkit-backdrop-filter:blur(7px);backdrop-filter:blur(7px)}
 #menu span{position:absolute;left:50%;top:104%;transform:translateX(-50%);white-space:nowrap;font-size:16px;font-weight:500;line-height:1;padding:10px 16px 11px;transition:background .3s,color .3s}
 #menu a:hover span,#menu a:focus-visible span{background:var(--ink);color:var(--ground)}
 #menu a:focus-visible{outline:0}#menu a:focus-visible span{outline:2px solid var(--ink);outline-offset:3px}
 #moon{position:absolute;transform:translate(-50%,-50%);border:0;background:none;border-radius:50%;pointer-events:auto}
-#music{position:fixed;left:20px;bottom:20px;display:flex;align-items:center;gap:10px;height:46px;padding:0 18px 1px 16px;font-size:16px;font-weight:500;color:var(--ink)}
+#tools{position:fixed;left:20px;bottom:20px;display:flex;gap:8px}
+#still{display:grid;place-items:center;width:46px;height:46px;padding:0;color:var(--ink)}#still[hidden]{display:none}#still svg{width:21px;height:21px}#still[aria-pressed=false] svg+svg,#still[aria-pressed=true] svg:first-child{display:none}
+#music{display:flex;align-items:center;gap:10px;height:46px;padding:0 18px 1px 16px;font-size:16px;font-weight:500;color:var(--ink)}
 #music svg{width:21px;height:21px}#music[aria-pressed=true] svg{display:none}#music[aria-pressed=false] i{display:none}
 #music i{display:flex;width:21px;justify-content:center;align-items:center;gap:3px;height:16px}
 #music b{width:3px;height:16px;border-radius:3px;background:currentColor;transform:scaleY(.3)}
 #music[aria-pressed=true] b{animation:sway 1.9s ease-in-out infinite alternate}
 #music b:nth-child(2){animation-delay:-.8s!important}#music b:nth-child(3){animation-delay:-1.5s!important}
 @keyframes sway{0%{transform:scaleY(.25)}50%{transform:scaleY(1)}100%{transform:scaleY(.45)}}
-.bar #music{position:static;padding:0 12px;height:46px;align-self:center}.bar #music span{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
+.bar #tools{position:static;align-self:center}.bar #music{padding:0 12px}.bar #music span{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
 
 /* the pages */
 #page{position:fixed;inset:0;overflow:hidden auto;overscroll-behavior:contain;scrollbar-width:thin;scrollbar-color:var(--line) transparent}
@@ -108,11 +110,11 @@ form output{font-size:16px;color:var(--soft)}
 @media(max-width:640px){
   h1{top:41%;font-size:clamp(66px,20.5vw,116px);line-height:.92}h1 em{display:block}
   .line{top:calc(41% + clamp(70px,21vw,120px))}
-  .wrap{padding-top:14px}.bar nav{gap:0 18px;order:3;width:100%}.bar #music{margin-left:auto}
+  .wrap{padding-top:14px}.bar nav{gap:0 18px;order:3;width:100%}.bar #tools{margin-left:auto}
   .top{gap:16px;margin:30px 0 34px}.slot{width:98px;height:98px}h2{font-size:clamp(34px,11.4vw,72px)}
   h3.part{font-size:38px}
   .end{padding:54px 150px 100px 0;min-height:250px}
-  #music{left:auto;right:14px;bottom:auto;top:14px;padding:0 12px}#music span{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
+  #tools{left:auto;right:14px;bottom:auto;top:14px}#music{padding:0 12px}#music span{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
 }
 @media(max-width:350px){.slot{width:78px;height:78px}}
 @media(max-height:520px){h1{top:46%}.top{margin-top:30px}}
