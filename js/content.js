@@ -76,7 +76,7 @@ window.GARDEN = {
       text: `A whimsical photobooth with playful frames, coloured lighting and dot stickers.`,
       role: ``,
       made: `JavaScript`,
-      image: `images/projects/whimsdy.webp`,
+      image: `images/projects/whimsdy.png`,
       link: `https://dyahukd.github.io/whimsdy/`,                      // tempel link whimsdy di sini kalau sudah online. Selama kosong, tertulis "Coming soon"
       button: `Open whimsdy`,
     },
