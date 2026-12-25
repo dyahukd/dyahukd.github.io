@@ -179,13 +179,20 @@ const lilies = G.map(m => {
   $('menu').append(a); return a;
 });
 const moon = $('moon');
-function mood(m) { root.dataset.mood = m; Pond.mood(m); moon.setAttribute('aria-label', m === 'night' ? 'Change night to day' : 'Change to night'); }
+let settle = 0;
+function mood(m, x, y) {                                    // the light spreads from the moon or the sun, and each word changes as it gets there
+  if (Pond.mood(m, x, y) === false) return;
+  const words = [h1, h1.querySelector('em'), line, moon, ...document.querySelectorAll('#menu span,#tools button')].filter(Boolean);
+  for (const w of words) { const r = w.getBoundingClientRect(), c = w === h1 ? r.left + r.width * .32 : r.left + r.width / 2; w.style.setProperty('--wait', Math.max(0, Pond.arrives(c, r.top + r.height / 2) - .5).toFixed(2) + 's'); }
+  root.classList.add('turning'); root.dataset.mood = m; clearTimeout(settle); settle = setTimeout(() => { root.classList.remove('turning'); for (const w of words) w.style.removeProperty('--wait'); }, 6600);
+  moon.setAttribute('aria-label', m === 'night' ? 'Change night to day' : 'Change to night');
+}
 moon.onclick = () => { const r = moon.getBoundingClientRect(); Pond.ripple(r.left + r.width / 2, r.top + r.height / 2); mood(root.dataset.mood === 'night' ? 'day' : 'night'); };
 
 Pond.start($('pond'), G, {
   scroll: () => here ? page.scrollTop : 0,
   onEat: gulp,
-  onRose: () => mood(root.dataset.mood === 'rose' ? 'night' : 'rose'),
+  onRose: (x, y) => mood(root.dataset.mood === 'rose' ? 'night' : 'rose', x, y),
   onMove: menu => menu.forEach((q, i) => { lilies[i].style.transform = `translate(${(q.x - q.r * .95).toFixed(2)}px,${(q.y - q.r * .95).toFixed(2)}px)`; }),
   onLayout: l => {
     l.menu.forEach((q, i) => { lilies[i].style.width = lilies[i].style.height = q.r * 1.9 + 'px'; });

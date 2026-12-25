@@ -1,12 +1,13 @@
 @font-face{font-family:"Instrument Serif";font-display:swap;src:url(../fonts/instrument-serif-latin-400-normal.woff2) format("woff2")}
 @font-face{font-family:"Instrument Serif";font-style:italic;font-display:swap;src:url(../fonts/instrument-serif-latin-400-italic.woff2) format("woff2")}
 @font-face{font-family:Figtree;font-weight:300 900;font-display:swap;src:url(../fonts/figtree-latin-wght-normal.woff2) format("woff2")}
+@property --g1{syntax:"<color>";inherits:true;initial-value:#fdeef1}@property --g2{syntax:"<color>";inherits:true;initial-value:#f9c3d5}@property --g3{syntax:"<color>";inherits:true;initial-value:#f08db2}
 :root{--serif:"Instrument Serif",Georgia,serif;--ink:#fbf3e9;--soft:#cfe2d9;--glow:rgba(4,28,28,.8);--ground:#123a39;--line:rgba(251,243,233,.2);--glass:rgba(9,42,42,.5);
-  --petal:linear-gradient(96deg,#fdeef1 4%,#f9c3d5 42%,#f08db2 88%);--pink:#f3a9c3;--white:#f4e9da;--lilac:#cdb8f0}
+  --g1:#fdeef1;--g2:#f9c3d5;--g3:#f08db2;--pink:#f3a9c3;--white:#f4e9da;--lilac:#cdb8f0}
 [data-mood=day]{--ink:#12403a;--soft:#21504a;--glow:rgba(226,244,228,.9);--ground:#a5cfb7;--line:rgba(18,64,58,.24);--glass:rgba(240,250,240,.62);
-  --petal:linear-gradient(96deg,#7d1f4c 4%,#b23468 50%,#c9487d 92%);--pink:#c9487d;--white:#5d7f6b;--lilac:#7a58b8}
+  --g1:#7d1f4c;--g2:#b23468;--g3:#c9487d;--pink:#c9487d;--white:#5d7f6b;--lilac:#7a58b8}
 [data-mood=rose]{--ink:#571a38;--soft:#6f2a4b;--glow:rgba(255,226,232,.9);--ground:#e3a9b8;--line:rgba(87,26,56,.24);--glass:rgba(255,240,243,.62);
-  --petal:linear-gradient(96deg,#5e1238 4%,#93204f 50%,#a92e62 92%);--pink:#a92e62;--white:#8a4a63;--lilac:#6a45a4}
+  --g1:#5e1238;--g2:#93204f;--g3:#a92e62;--pink:#a92e62;--white:#8a4a63;--lilac:#6a45a4}
 *{box-sizing:border-box;min-width:0}
 html,body{height:100%}
 body{margin:0;overflow:hidden;background:var(--ground);color:var(--ink);font:400 18px/1.6 Figtree,system-ui,sans-serif;transition:background 1.2s,color 1.2s}
@@ -16,7 +17,7 @@ button{font:inherit;cursor:pointer}
 a:focus-visible,button:focus-visible,input:focus-visible,textarea:focus-visible{outline:2px solid currentColor;outline-offset:4px}
 [tabindex="-1"]:focus{outline:0}
 svg{width:24px;height:24px;fill:none;stroke:currentColor;stroke-width:1.6;stroke-linecap:round;stroke-linejoin:round}
-em,h2{font-style:italic;background:var(--petal);-webkit-background-clip:text;background-clip:text;color:transparent;-webkit-text-fill-color:transparent;padding:.1em .12em .22em .06em;margin:-.1em -.12em -.22em -.06em}
+em,h2{font-style:italic;background:linear-gradient(96deg,var(--g1) 4%,var(--g2) 46%,var(--g3) 90%);-webkit-background-clip:text;background-clip:text;color:transparent;-webkit-text-fill-color:transparent;padding:.1em .12em .22em .06em;margin:-.1em -.12em -.22em -.06em}
 
 /* the pond */
 #home{position:fixed;inset:0;pointer-events:none;transition:opacity .45s,visibility .45s}
@@ -141,3 +142,5 @@ form output{font-size:16px;color:var(--soft)}
 @media(max-width:350px){.slot{width:78px;height:78px}}
 @media(max-height:520px){#tools{flex-direction:row;gap:6px}#feed,#music{padding:0 12px}#feed span,#music span{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}h1{top:46%}.top{margin-top:30px}}
 @media(prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+/* while the light spreads, every word waits its turn (--wait) and then changes colour softly */
+.turning h1,.turning h1 em,.turning .line,.turning #menu span,.turning #tools button{transition:color 1.4s ease,background-color 1.4s ease,border-color 1.4s ease,text-shadow 1.4s ease,filter 1.4s ease,--g1 1.4s ease,--g2 1.4s ease,--g3 1.4s ease!important;transition-delay:var(--wait,0s)!important}

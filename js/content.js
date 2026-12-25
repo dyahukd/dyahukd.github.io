@@ -54,6 +54,15 @@ window.GARDEN = {
       button: `Visit Aneka Logistic`,
     },
     {
+      name: `Pondok Pesantren Rafah Putri Bogor`,
+      text: `Pondok Pesantrenn Rafah Putri Bogor, Kp. Sukajadi, Ds. Mekarsari, Kec. Rancabungur, Bogor, Jawa Barat.`,
+      role: `Soon to be the official site.`,
+      made: `CodeIgniter 4`,
+      image: `images/projects/rafah-putri.png`,
+      link: `https://dyahukd.github.io/rafah/`,
+      button: `Visit Pondok Pesantren Rafah Putri`,
+    },
+    {
       name: `Petak`,
       text: `A pixel-art sudoku garden with four levels and a new puzzle every game.`,
       role: ``,
@@ -78,16 +87,16 @@ window.GARDEN = {
       made: `JavaScript`,
       image: `images/projects/whimsdy.png`,
       link: `https://dyahukd.github.io/whimsdy/`,                      // tempel link whimsdy di sini kalau sudah online. Selama kosong, tertulis "Coming soon"
-      button: `Open whimsdy`,
+      button: `Open Whimsdy`,
     },
     {
-      name: `LEMORA`,
+      name: `Lemora`,
       text: `A digital wardrobe that keeps your clothes in one place and helps you plan what to wear.`,
       role: `Started as a desktop app, now rebuilt for the web.`,
       made: `JavaScript`,
       image: `images/projects/lemora.png`,
       link: `https://dyahukd.github.io/lemora/`,
-      button: `Open LEMORA`,
+      button: `Open Lemora`,
     },
   ],
 
