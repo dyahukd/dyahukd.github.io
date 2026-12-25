@@ -120,7 +120,7 @@ function route() {
   const d = G.find(g => '#' + g.id === location.hash) ?? null; if (d === here && page.firstChild) return;
   const was = here; here = d; root.classList.toggle('away', !!d); grown.disconnect();
   if (d) {
-    page.replaceChildren(build(d)); page.querySelector('.bar').append($m); page.hidden = false; page.scrollTop = 0; document.title = `${d.label}, Dyah Utami`;
+    dinner(false); page.replaceChildren(build(d)); page.querySelector('.bar').append($m); page.hidden = false; page.scrollTop = 0; document.title = `${d.label}, Dyah Utami`;
     Pond.visit(d.id, measure()); grown.observe(page.firstChild); if (was || document.activeElement !== document.body) page.querySelector('h2').focus({ preventScroll: true });
   } else {
     document.body.append($m); page.hidden = true; page.replaceChildren(); document.title = 'Dyah Utami'; Pond.visit(null);
@@ -156,7 +156,17 @@ document.addEventListener('visibilitychange', () => { if (playing) document.hidd
 
 /* ---------- pause button, for visitors whose device asks for less motion ---------- */
 const still = $('still'), keep = on => { try { localStorage.setItem('pond-paused', on ? '1' : ''); } catch {} }, kept = () => { try { return localStorage.getItem('pond-paused') === '1'; } catch { return false; } };
-function hold(on) { still.setAttribute('aria-pressed', on); still.setAttribute('aria-label', on ? 'Let the water move' : 'Pause the water'); Pond.pause(on); }
+const feedBtn = $('feed'), line = document.querySelector('.line'), greeting = line.textContent;
+function dinner(on) {
+  Pond.feeding(on); root.classList.toggle('feeding', on); feedBtn.setAttribute('aria-pressed', on); feedBtn.lastElementChild.textContent = on ? 'done feeding' : 'feed the koi'; line.textContent = on ? 'tap the water to drop some food' : greeting;
+  if (on) { const r = [innerWidth * (.36 + .28 * Math.random()), innerHeight * (.56 + .06 * Math.random())]; Pond.feed(...r); }                  // the first pinch is on the house
+}
+feedBtn.onclick = () => dinner(feedBtn.getAttribute('aria-pressed') !== 'true');
+let air = null; function gulp() {                           // a small bubble sound, only while the music is on
+  if (!playing) return; try { air ??= new AudioContext(); const t = air.currentTime, o = air.createOscillator(), g = air.createGain(), f = 340 + Math.random() * 260;
+    o.frequency.setValueAtTime(f, t); o.frequency.exponentialRampToValueAtTime(f * 2.1, t + .09); g.gain.setValueAtTime(0, t); g.gain.linearRampToValueAtTime(.07, t + .012); g.gain.exponentialRampToValueAtTime(.0008, t + .16); o.connect(g).connect(air.destination); o.start(t); o.stop(t + .18); } catch {}
+}
+function hold(on) { feedBtn.hidden = on; if (on) dinner(false); still.setAttribute('aria-pressed', on); still.setAttribute('aria-label', on ? 'Let the water move' : 'Pause the water'); Pond.pause(on); }
 still.onclick = () => { const on = still.getAttribute('aria-pressed') !== 'true'; keep(on); hold(on); };
 const offer = () => { still.hidden = !Pond.calm.matches; hold(Pond.calm.matches && kept()); };
 
@@ -174,6 +184,7 @@ moon.onclick = () => { const r = moon.getBoundingClientRect(); Pond.ripple(r.lef
 
 Pond.start($('pond'), G, {
   scroll: () => here ? page.scrollTop : 0,
+  onEat: gulp,
   onRose: () => mood(root.dataset.mood === 'rose' ? 'night' : 'rose'),
   onMove: menu => menu.forEach((q, i) => { lilies[i].style.transform = `translate(${(q.x - q.r * .95).toFixed(2)}px,${(q.y - q.r * .95).toFixed(2)}px)`; }),
   onLayout: l => {

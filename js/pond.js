@@ -79,8 +79,13 @@ function program(fs) {
   for (let i = 0; i < gl.getProgramParameter(p, gl.ACTIVE_UNIFORMS); i++) { const n = gl.getActiveUniform(p, i).name; u[n.replace('[0]', '')] = gl.getUniformLocation(p, n); }
   return { p, u };
 }
+function paintPellet() {
+  const c = document.createElement('canvas'); c.width = c.height = 64; const g = c.getContext('2d'), s = g.createRadialGradient(25, 22, 2, 32, 32, 27);
+  s.addColorStop(0, '#ffe3b8'); s.addColorStop(.45, '#eda45c'); s.addColorStop(1, '#a75a2c'); g.fillStyle = s; g.beginPath(); g.arc(32, 32, 26, 0, TAU); g.fill();
+  return c;
+}
 async function load(name) {
-  const im = new Image(); im.src = `pond/${name}.webp`; await im.decode();
+  let im; if (name === 'pellet') im = paintPellet(); else { im = new Image(); im.src = `pond/${name}.webp`; await im.decode(); }
   const t = gl.createTexture(); gl.bindTexture(gl.TEXTURE_2D, t);
   gl.pixelStorei(gl.UNPACK_PREMULTIPLY_ALPHA_WEBGL, true);
   gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, gl.RGBA, gl.UNSIGNED_BYTE, im); gl.generateMipmap(gl.TEXTURE_2D);
@@ -121,22 +126,52 @@ function comeBack(k, i) {                                    // slip in from jus
   const L = koiLen(), left = i % 2 === 0; k.x = left ? 0 : W; k.y = H * [.22, .3, .62, .55, .8][i % 5]; k.h = left ? .15 : Math.PI - .15; k.turn = 0; k.v = L * .4;
   k.sp = k.sp.map((_, n) => [k.x - Math.cos(k.h) * n * L / N, k.y - Math.sin(k.h) * n * L / N]);
 }
+/* ---------- dinner ---------- */
+let food = [], feeding = false;
+function pick(k) {                                          // the nearest pellet, preferring one nobody else is after
+  if (k.prey && !k.prey.gone && now - k.since < 5) return k.prey;
+  const last = k.prey; k.prey = null; let best = 1e9;
+  for (const f of food) { if (f.gone || f.t > now || f === last) continue; const d = Math.hypot(f.x - k.x, f.y - k.y) + (koi.some(o => o !== k && o.prey === f) ? 130 : 0); if (d < best) { best = d; k.prey = f; } }
+  k.since = now; return k.prey;
+}
+function feed(x, y) {
+  if (!ready || here || paused) return; const U = clamp(Math.sqrt(W * H) / 1150, .6, 1.35), n = 6 + Math.random() * 3 | 0;
+  for (let i = 0; i < n; i++) { const a = Math.random() * TAU, r = (14 + 46 * Math.sqrt(Math.random())) * U; food.push({ x: clamp(x + Math.cos(a) * r, 24, W - 24), y: clamp(y + Math.sin(a) * r, 24, H - 24), vx: 0, vy: 0, r: (4.6 + 1.6 * Math.random()) * U, t: now + i * .055, a: a * 3, wet: i > 2 }); }
+  if (food.length > 60) food.splice(0, food.length - 60);
+}
+function serve(dt) {
+  const U = clamp(Math.sqrt(W * H) / 1150, .6, 1.35);
+  for (const f of food) {
+    const age = now - f.t; if (age < .3) continue; if (!f.wet) { f.wet = true; ripple(f.x, f.y, .3); }
+    push(f, dt, 120); for (const [x, y, r] of [...pads.map(p => [p.x, p.y, p.r * .98]), ...menu.map(m => [m.x + m.leaf.dx * m.r * .5, m.y + m.leaf.dy * m.r, m.r * 1.35])]) { const dx = f.x - x, dy = f.y - y, d = Math.hypot(dx, dy) || 1; if (d < r) { f.vx += dx / d * 90 * dt; f.vy += dy / d * 90 * dt; } }     // pellets slide off the leaves
+    const q = Math.exp(-dt * 1.5); f.vx *= q; f.vy *= q; f.x = clamp(f.x + f.vx * dt, 14, W - 14); f.y = clamp(f.y + f.vy * dt, 14, H - 14);
+    if (age > 26) f.gone = true;
+    for (const k of koi) if (!f.gone && now >= (k.full ?? 0) && Math.hypot(f.x - k.x, f.y - k.y) < 17 * U) {
+      f.gone = f.eaten = true; k.ate = (k.ate ?? 0) + 1; k.fat = Math.min(1, (k.fat ?? 0) + .17); ripple(f.x, f.y, .42); cb.onEat?.();
+      if (k.ate >= 7) { k.ate = 0; k.full = now + 16; k.prey = null; k.wt = 0; }           // full: off for a slow swim
+    }
+  }
+  food = food.filter(f => !f.gone); for (const k of koi) if (k.fat) k.fat = Math.max(0, k.fat - dt * .011);
+}
 function swim(k, dt) {
   if (here && gone(k)) return;
-  const L = koiLen(), chasing = !here && now - ptr.t < 4 && k.dart < .2;
+  const L = koiLen(), prey = here || now < k.full ? null : pick(k), chasing = !here && !prey && now - ptr.t < 4 && k.dart < .2;
   k.wt -= dt;
   if (k.wt < 0 || Math.hypot(k.wx - k.x, k.wy - k.y) < 60) { k.wt = 5 + Math.random() * 6; k.wx = W * (.14 + .72 * Math.random()); k.wy = H * (.14 + .62 * Math.random()); }
   let tx = k.wx, ty = k.wy;
   if (chasing) { const a = now * .35 + k.seed; tx = ptr.x + Math.cos(a) * L * .4; ty = ptr.y + Math.sin(a) * L * .4; }
+  if (prey) { tx = prey.x; ty = prey.y; }
   let ax = tx - k.x, ay = ty - k.y; const d = Math.hypot(ax, ay) || 1; ax /= d; ay /= d;
-  for (const o of koi) if (o !== k) { const mx = k.x - (o.sp[5][0] + o.x) / 2, my = k.y - (o.sp[5][1] + o.y) / 2, m = Math.hypot(mx, my) || 1, r = L * .62; if (m < r) { ax += mx / m * (1 - m / r) * 2.4; ay += my / m * (1 - m / r) * 2.4; } }
+  const room = prey ? .5 : 2.4;                              // at dinner nobody minds a little crowding
+  for (const o of koi) if (o !== k) { const mx = k.x - (o.sp[5][0] + o.x) / 2, my = k.y - (o.sp[5][1] + o.y) / 2, m = Math.hypot(mx, my) || 1, r = L * .62; if (m < r) { ax += mx / m * (1 - m / r) * room; ay += my / m * (1 - m / r) * room; } }
   if (k.dart > .15) { ax = k.fx; ay = k.fy; }
   if (here) { const side = [k.x, W - k.x, k.y, H - k.y], i = side.indexOf(Math.min(...side)); ax = ax * .15 + [-1, 1, 0, 0][i]; ay = ay * .15 + [0, 0, -1, 1][i]; }
   const e = here ? -1e6 : 30; if (k.x < e) ax += 1.5; if (k.x > W - e) ax -= 1.5; if (k.y < e) ay += 1.5; if (k.y > H - e) ay -= 1.5;
   let da = Math.atan2(ay, ax) - k.h; da = Math.atan2(Math.sin(da), Math.cos(da));
-  const maxTurn = k.dart > .15 ? 3.4 : here ? 2 : 1.05; k.turn = lerp(k.turn, clamp(da * 1.5, -maxTurn, maxTurn), 1 - Math.exp(-dt * 3.5)); k.h += k.turn * dt;
+  const maxTurn = k.dart > .15 ? 3.4 : prey ? 2.7 : here ? 2 : 1.05; k.turn = lerp(k.turn, clamp(da * (prey ? 3 : 1.5), -maxTurn, maxTurn), 1 - Math.exp(-dt * 3.5)); k.h += k.turn * dt;
   k.dart *= Math.exp(-dt * 1.5);
-  const want = L * (.13 + .035 * Math.sin(now * .5 + k.seed) + (chasing && d > L * .5 ? .13 : 0) + k.dart * 1.25 + (here ? .55 : now < k.hurry ? .28 : 0));
+  const eager = prey ? (.16 + .30 * clamp(d / L, 0, 1)) * (.35 + .65 * Math.max(0, Math.cos(da))) : 0;      // hurry when far, slow down to turn and to bite
+  const want = prey && k.dart < .15 ? L * eager : L * (.13 + .035 * Math.sin(now * .5 + k.seed) + (chasing && d > L * .5 ? .13 : 0) + k.dart * 1.25 + (here ? .55 : now < k.hurry ? .28 : 0));
   k.v = lerp(k.v, want, 1 - Math.exp(-dt * (k.dart > .5 ? 9 : 1.6))); k.ph += dt * (1.5 + k.v / L * 9);
   k.x += Math.cos(k.h) * k.v * dt; k.y += Math.sin(k.h) * k.v * dt;
   // body follows the nose; each joint may only bend a little
@@ -150,7 +185,7 @@ function meshKoi(k, ox, oy) {
     const x = cr(A[0], B[0], C[0], D[0]), y = cr(A[1], B[1], C[1], D[1]);
     const an = Math.atan2(lerp(C[1] - A[1], D[1] - B[1], m), lerp(C[0] - A[0], D[0] - B[0], m));
     const power = .55 + clamp(k.v / L, 0, 1) * 1.1, wave = Math.sin(k.ph * 1.7 - s * 6.2) * L * .045 * (.1 + 1.25 * s * s) * power;
-    const fold = 1 + (Math.abs(n) > .1 ? .07 * Math.sin(k.ph * .8 - s * 7 + (n > 0 ? .7 : 0)) : 0), w = n * L * .5 * fold + wave;
+    const fold = 1 + (Math.abs(n) > .1 ? .07 * Math.sin(k.ph * .8 - s * 7 + (n > 0 ? .7 : 0)) : 0), belly = 1 + .30 * (k.fat ?? 0) * (1 - Math.abs(n)) * Math.exp(-(((s - .3) / .2) ** 2)), w = n * L * .5 * fold * belly + wave;      // a well fed koi gets a round tummy
     const ahead = s < .03 ? (.03 - s) * L : 0;
     return [x - Math.sin(an) * w - Math.cos(an) * ahead + ox, y + Math.cos(an) * w - Math.sin(an) * ahead + oy];
   };
@@ -214,6 +249,7 @@ function step(dt) {
   now += dt; const e = 1 - Math.exp(-dt * 2.2), g = MOOD[goal];
   for (const key in g) cur[key] = Array.isArray(g[key]) ? cur[key].map((v, i) => lerp(v, g[key][i], e)) : lerp(cur[key], g[key], e);
   ripples = ripples.filter(r => now - r.t < 5);
+  serve(dt);
   for (const k of koi) { swim(k, dt); if (Math.random() < dt * .10) ripple(k.x, k.y, .28); }
   const sy = cb.scroll?.() ?? 0;
   view = lerp(view, here ? 1 : 0, 1 - Math.exp(-dt * 3.2)); pageAlpha = lerp(pageAlpha, here ? 1 : 0, 1 - Math.exp(-dt * (here ? 2.2 : 7)));
@@ -264,6 +300,8 @@ function draw() {
   use(prog.sprite); gl.uniform3fv(prog.sprite.u.tint, cur.tint);
   const leafLight = cur.light.map(v => v * lerp(.80, .98, cur.day));
   for (const [p, x, y, r, al] of leaves) { const a = p.a + (p.fixed ? 0 : Math.sin(now * .15 + p.ph) * .05); leaf(p, x + 3, y + 5, r * 1.01, a, { shadow: 1, blur: 2.5, alpha: sh * .7 * al }); leaf(p, x, y, r, a, { light: leafLight, alpha: al }); }
+  if (homeA > .01) for (const f of food) { const age = now - f.t; if (age < 0) continue; const fall = clamp(age / .3, 0, 1), z = 1 + (1 - fall) * 1.6, al = homeA * clamp(age * 8, 0, 1) * clamp((26 - age) / 3, 0, 1);
+    sprite('pellet', f.x + 2 + (1 - fall) * 16, f.y + 3 + (1 - fall) * 26, f.r * 1.5, f.a, { shadow: 1, blur: 1.5, alpha: sh * al }); sprite('pellet', f.x, f.y, f.r * z, f.a, { alpha: al }); }
   if (homeA > .01) for (const p of petals) { sprite('petal_' + p.k, p.x + 2, p.y + 4, p.r, p.a, { shadow: 1, blur: 2, alpha: sh * .6 * homeA }); sprite('petal_' + p.k, p.x, p.y, p.r, p.a, { alpha: homeA }); }
   for (const [kind, x, y, r, a, open, al, br] of flowers) { sprite(kind, x + r * .1, y + r * .16, r * 1.02, a, { shadow: 1, blur: 3, alpha: sh * .85 * al, open }); sprite(kind, x, y, r, a, { open, alpha: al, light: cur.light.map(v => v * br) }); }
 }
@@ -287,6 +325,7 @@ function size(keep) {
 
 /* ---------- touch ---------- */
 function tap(x, y) {
+  if (feeding && !here && !paused) { feed(x, y); return; }
   ripple(x, y); ptr.t = -99; const sy = cb.scroll?.() ?? 0;
   if (!here) for (const k of koi) { const mx = (k.x + k.sp[6][0]) / 2, my = (k.y + k.sp[6][1]) / 2, d = Math.hypot(mx - x, my - y); if (d < 420) { k.dart = clamp(1.25 - d / 480, .35, 1) * (calm.matches ? .45 : 1); k.fx = (mx - x) / (d || 1); k.fy = (my - y) / (d || 1); k.wt = 0; } }
   const b = (here ? wetBlooms : blooms).findLast(b => Math.hypot(b.pad.x + b.dx - x, b.pad.y + b.dy - sy - y) < Math.max(b.r, 24));
@@ -301,7 +340,7 @@ async function start(canvas, defs, callbacks) {
   vao = gl.createVertexArray(); gl.bindVertexArray(vao); vbo = gl.createBuffer(); gl.bindBuffer(gl.ARRAY_BUFFER, vbo);
   gl.enableVertexAttribArray(0); gl.enableVertexAttribArray(1); gl.vertexAttribPointer(0, 2, gl.FLOAT, false, 16, 0); gl.vertexAttribPointer(1, 2, gl.FLOAT, false, 16, 8);
   fbo = gl.createFramebuffer(); scene = gl.createTexture(); W = H = 0; size();
-  await Promise.all(['floor', ...KOI.map(k => 'koi_' + k), ...BLOOM, 'pad_0', 'pad_1', 'pad_3', 'petal_0', 'petal_1'].map(load));
+  await Promise.all(['floor', ...KOI.map(k => 'koi_' + k), ...BLOOM, 'pad_0', 'pad_1', 'pad_3', 'petal_0', 'petal_1', 'pellet'].map(load));
   koi = KOI.map(newKoi); for (let i = 0; i < 160; i++) step(1 / 30); ripples = [];
   ready = true; cv.style.opacity = 1; wake();
   new ResizeObserver(() => { size(); still(); }).observe(cv);
@@ -310,9 +349,10 @@ async function start(canvas, defs, callbacks) {
   cv.addEventListener('click', e => tap(e.clientX, e.clientY));
 }
 return { start, ripple, mood: m => { goal = m; still(); }, hover: (id, on) => { for (const m of menu) if (m.id === id) m.hover = on; still(); }, tap, layoutPage,
-  visit: (id, m) => { here = id; if (id) { pageAlpha = 0; layoutPage(m); } else koi.forEach(comeBack); still(); },
+  visit: (id, m) => { here = id; if (id) { pageAlpha = 0; layoutPage(m); } else koi.forEach(comeBack); food = []; still(); },
+  feed, feeding: on => { feeding = on; },
   scrolled: () => { if (ready && paused) draw(); },
   pause: on => { paused = on; wake(); }, calm,
 
-  _step: s => { cancelAnimationFrame(raf); for (let i = 0; i < s * 30; i++) step(1 / 30); draw(); }, _state: () => ({ koi, blooms, pads, menu, W, H, ready, quality }) };
+  _step: s => { cancelAnimationFrame(raf); for (let i = 0; i < s * 30; i++) step(1 / 30); draw(); }, _food: () => food, _state: () => ({ koi, blooms, pads, menu, W, H, ready, quality }) };
 })();
