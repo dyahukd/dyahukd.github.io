@@ -59,7 +59,7 @@ window.GARDEN = {
       role: `Soon to be the official site.`,
       made: `CodeIgniter 4`,
       image: `images/projects/rafah-putri.png`,
-      link: `https://dyahukd.github.io/rafah/`,
+      link: `https://rafahputri.site.je/`,
       button: `Visit Pondok Pesantren Rafah Putri`,
     },
     {
