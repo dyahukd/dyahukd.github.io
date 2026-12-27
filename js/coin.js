@@ -5,7 +5,8 @@ const S = 300, IVORY = '#fbf3e9', PINK = '#dc5b8d';         // S: size of the dr
 const clamp = (x, a, b) => Math.min(b, Math.max(a, x)), wait = ms => new Promise(r => setTimeout(r, ms));
 const known = new Map(); let ids = 0;                       // gold pigura: petal frame drawn as thin lines only
 function pigura() {                                         // the pond lily (last bloom frame) as the frame; its middle is cut out so the photo's round edge sits just under the petals
-  return '<img class="pigura" src="pond/bingkai.webp" alt="" aria-hidden="true" draggable="false">';
+  const lily = '<img class="pigura" src="pond/bingkai.webp" alt="" aria-hidden="true" draggable="false">';
+  return lily + lily.replace('class="pigura"', 'class="pigura turned"');   // a second lily turned by half a petal fills the gaps
 }
 function crop(img, o, size) {                               // the same framing as the front: object-fit cover, position x y, zoom
   const c = document.createElement('canvas'); c.width = c.height = size; const g = c.getContext('2d', { willReadFrequently: true });
