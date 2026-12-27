@@ -45,15 +45,13 @@ window.GARDEN = {
 
   /* ===== ABOUT ME ===== */
   about: {
-    lead: `I’m Dyah Utami, an Informatics undergraduate at Institut Teknologi Sepuluh Nopember (ITS), fluent in Indonesian, English, and اللغة العربية, with a little knowledge of 中文.`,
+    lead: `I’m Dyah Utami, an Informatics undergraduate at Institut Teknologi Sepuluh Nopember (ITS).`,
     text: [
-      `I find myself drawn to the art of building things through code, where logic meets creativity and ideas gradually take shape. My interests revolve around software development and thoughtful interface design, with a curiosity for creating digital experiences that feel as good as they function.`,
-      `Along the way, I’ve also found myself exploring Machine Learning through academic research and scientific publications, discovering new ways technology can make sense of the world around us.`,
-      `There is always something new to learn, something yet to create, and somewhere new to grow.`,
-      `I’m currently seeking internship opportunities in software development, web development, and machine learning. If you have a project or opportunity that aligns with my skills and interests, I’d love to hear from you!`,
+      `I’m drawn to building things through code, where logic meets creativity, and to designing interfaces that feel as good as they function. I also explore machine learning through academic research.`,
+      `I speak Indonesian, English, and اللغة العربية, with a little 中文.`,
+      `I’m currently looking for an internship in software development, web development, or machine learning.`,
     ],
   },
-
 
   /* ===== PROJECTS =====
      Dua yang pertama tampil besar, sisanya tampil kecil di bawahnya. Tinggal tukar urutannya.
