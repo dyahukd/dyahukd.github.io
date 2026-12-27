@@ -14,14 +14,16 @@ window.GARDEN = {
   greeting: `hi, i’m`,
   name: `dyah utami`,
   tagline: `welcome to my little waterlily garden ;)`,
+
+
   /* ===== NAMA MENU =====
      Tampil di teratai halaman depan dan di menu atas. Paling pas 1 sampai 2 kata. */
   menu: {
     about: `about me`,
     projects: `projects`,
-    experience: `experience`,
+    experience: `experiences`,
     publications: `publications`,
-    photography: `photography`,
+    photography: `photos`,
     skills: `skills`,
     hello: `say hi`,
   },
@@ -30,13 +32,15 @@ window.GARDEN = {
      Tulisan besar di sebelah teratai. Kalau dikosongkan, sama dengan nama menunya. */
   titles: {
     about: `a little about me`,
-    projects: `things i've made`,
-    experience: `paths i've crossed`,
+    projects: `things i’ve made`,
+    experience: `paths i’ve crossed`,
     publications: `written in time`,
     photography: `through my lens`,
     skills: `what i bring`,
     hello: `find me here`,
   },
+
+
   /* ===== CV =====
      Taruh PDF di sebelah index.html, lalu tulis nama filenya, contoh: `cv-dyah-utami.pdf`
      Tombol "Download my CV" muncul di about me dan experience. */
@@ -45,17 +49,19 @@ window.GARDEN = {
 
   /* ===== ABOUT ME ===== */
   about: {
-    lead: `I’m Dyah Utami, an Informatics undergraduate at Institut Teknologi Sepuluh Nopember (ITS).`,
+    lead: `Every waterlily starts small, somewhere beneath the surface. So does every idea.`,
     text: [
-      `I’m drawn to building things through code, where logic meets creativity, and to designing interfaces that feel as good as they function. I also explore machine learning through academic research.`,
-      `I speak Indonesian, English, and اللغة العربية, with a little 中文.`,
-      `I’m currently looking for an internship in software development, web development, or machine learning.`,
+      `This garden belongs to Dyah Utami, an Informatics undergraduate at Institut Teknologi Sepuluh Nopember (ITS). Ideas here grow through code and thoughtful design, where logic meets creativity.`,
+      `Some paths wander into machine learning and academic research. Visitors are welcome in Indonesian, English, اللغة العربية, and a little 中文.`,
+      `Now looking for the next pond to bloom in: an internship in software development, web development, or machine learning.`,
     ],
   },
 
+
   /* ===== PROJECTS =====
-     Dua yang pertama tampil besar, sisanya tampil kecil di bawahnya. Tinggal tukar urutannya.
-     Gambar ada di folder images/projects, ukuran paling pas 960 x 540. */
+     Urutan di sini sama dengan urutan di web. Tinggal tukar bloknya.
+     role = siapa timnya atau peranmu, boleh dikosongkan.
+     Gambar ada di folder images/projects. Ukurannya 1280 x 720 (16:9) supaya pinggirnya tidak terpotong. */
   projects: [
     {
       name: `JobSeek`,
@@ -68,7 +74,7 @@ window.GARDEN = {
     },
     {
       name: `Aneka Logistic`,
-      text: `Aneka Logistic Website. Connecting places through reliable deliveries, with a digital space to discover logistics services and keep track of every shipment.`,
+      text: `Connecting places through reliable deliveries, with a digital space to discover logistics services and keep track of every shipment.`,
       role: `A course project, not the official site.`,
       made: `PHP`,
       image: `images/projects/aneka-logistic.webp`,
@@ -80,7 +86,7 @@ window.GARDEN = {
       text: `A website that introduces the pesantren and shares its academic calendar with parents, backed by a system for student records, tuition, and student savings.`,
       role: `Made for the boarding school in Bogor where I taught for a year.`,
       made: `CodeIgniter 4`,
-      image: `images/projects/rafah-putri.png`,
+      image: `images/projects/rafah-putri.webp`,
       link: `https://rafahputri.site.je/`,
       button: `Visit Rafah Putri`,
     },
@@ -107,8 +113,8 @@ window.GARDEN = {
       text: `Some moments deserve more than an ordinary snapshot. Whimsdy brings a dreamy touch to photo-taking with playful frames, colored lighting, and dot stickers. Every photo stays on your device.`,
       role: ``,
       made: `JavaScript`,
-      image: `images/projects/whimsdy.png`,
-      link: `https://dyahukd.github.io/whimsdy/`,                      // tempel link whimsdy di sini kalau sudah online. Selama kosong, tertulis "Coming soon"
+      image: `images/projects/whimsdy.webp`,
+      link: `https://dyahukd.github.io/whimsdy/`,
       button: `Open Whimsdy`,
     },
     {
@@ -116,7 +122,7 @@ window.GARDEN = {
       text: `A digital wardrobe that keeps your clothes in one place, helps you put outfits together, and plans what to wear for the week.`,
       role: `A course project made with a friend.`,
       made: `JavaScript`,
-      image: `images/projects/lemora.png`,
+      image: `images/projects/lemora.webp`,
       link: `https://dyahukd.github.io/lemora/`,
       button: `Open Lemora`,
     },
@@ -178,7 +184,7 @@ window.GARDEN = {
         },
         {
           name: `Islamic Teacher Training College`,
-          text: `also known as Pondok Modern Darussalam Gontor`,
+          text: `Also known as Pondok Modern Darussalam Gontor`,
           roles: [
             { role: `Student`, year: `2019 to 2023` },
           ],
@@ -189,8 +195,8 @@ window.GARDEN = {
 
 
   /* ===== PUBLICATIONS =====
-     Untuk DOI, tempel link lengkapnya, contoh: `https://doi.org/10.xxxx/xxxxx` */
-
+     Untuk DOI, tempel link lengkapnya, contoh: `https://doi.org/10.xxxx/xxxxx`
+     Untuk sertifikat HKI, taruh PDF-nya di Google Drive (akses: siapa saja yang punya link), lalu tempel link-nya di link. */
   publications: [
     {
       title: `Papers`,
@@ -224,20 +230,6 @@ window.GARDEN = {
       ],
     },
   ],
-    /* Kalau nanti punya paper, hapus baris ini dan baris penutup komentarnya di bawah.
-    {
-      title: `Papers`,
-      items: [
-        {
-          name: `Title of your paper`,
-          text: `Authors, journal or conference`,
-          year: `2026`,
-          link: `https://doi.org/`,
-          button: `Read the paper`,
-        },
-      ],
-    },
-    */
 
 
   /* ===== PHOTOGRAPHY =====
@@ -272,15 +264,14 @@ window.GARDEN = {
   hello: {
     lead: `Have an internship, a project, or a koi fact to share?`,
     links: [
-      { label: `LinkedIn`,  show: `Dyah Utami`, link: `https://www.linkedin.com/in/dyahukd/` },
-      { label: `GitHub`,    show: `dyahukd`,    link: `https://github.com/dyahukd` },
-      { label: `Blog`,      show: `dyahukd.blogspot.com`,    link: `https://dyahukd.blogspot.com/` },
-      { label: `Instagram`, show: `@dyahukd`,  link: `https://www.instagram.com/dyahukd/` },
+      { label: `LinkedIn`,  show: `Dyah Utami`,           link: `https://www.linkedin.com/in/dyahukd/` },
+      { label: `GitHub`,    show: `dyahukd`,              link: `https://github.com/dyahukd` },
+      { label: `Blog`,      show: `dyahukd.blogspot.com`, link: `https://dyahukd.blogspot.com/` },
+      { label: `Instagram`, show: `@dyahukd`,             link: `https://www.instagram.com/dyahukd/` },
     ],
   },
 
-  /* Kotak pesan yang masuk ke emailmu: daftar di web3forms.com, lalu tempel access key-nya di sini.
-     Selama kosong, kotak pesannya tidak tampil. */
+  /* Kotak pesan yang masuk ke emailmu, lewat web3forms.com. Kalau dikosongkan, kotaknya tidak tampil. */
   messageKey: `c88a03df-83dd-4966-88d8-c24634a4df55`,
 
   /* Nama repo GitHub tempat web ini disimpan. Dipakai untuk membaca isi folder photos. */
