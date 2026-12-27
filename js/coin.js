@@ -4,14 +4,18 @@ window.Coin = (() => {
 const S = 300, IVORY = '#fbf3e9', PINK = '#dc5b8d';         // S: size of the drawing grid
 const clamp = (x, a, b) => Math.min(b, Math.max(a, x)), wait = ms => new Promise(r => setTimeout(r, ms));
 const known = new Map(); let ids = 0;                       // gold pigura: petal frame drawn as thin lines only
-function pigura() {
-  const id = 'gold' + (++ids), P = [], T = [];
-  for (let i = 0; i <= 360; i++) { const t = i * Math.PI / 180, r = 134 + 9 * Math.pow(Math.abs(Math.cos(4 * t)), 1.2); P.push((r * Math.cos(t)).toFixed(2) + ',' + (r * Math.sin(t)).toFixed(2)); }
-  for (let k = 0; k < 8; k++) { const t = k * Math.PI / 4; T.push(`<circle cx="${(143 * Math.cos(t)).toFixed(2)}" cy="${(143 * Math.sin(t)).toFixed(2)}" r="2.6" fill="url(#${id})"/>`); }
-  return `<svg class="pigura" viewBox="-150 -150 300 300" aria-hidden="true"><defs><linearGradient id="${id}" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#f6e2a0"/><stop offset=".5" stop-color="#b98a35"/><stop offset="1" stop-color="#f3d78a"/></linearGradient></defs>`
-    + `<polygon points="${P.join(' ')}" fill="none" stroke="url(#${id})" stroke-width="2.2" stroke-linejoin="round"/><circle r="124" fill="none" stroke="url(#${id})" stroke-width="1"/>${T.join('')}</svg>`;
-}                                    // finished drawings, so reopening the page is instant
-
+function pigura() {                                         // lotus petals around the photo: two rings of pointed petals, lines only
+  const id = 'pink' + (++ids), P = [];
+  const petal = (deg, tip, w) => {                          // one petal in its own frame (base on the photo rim, tip pointing out), then turned to its angle
+    const L = tip - 121, c = Math.cos(deg * Math.PI / 180), sn = Math.sin(deg * Math.PI / 180);
+    const pt = (x, y) => (x * c - y * sn).toFixed(2) + ',' + (x * sn + y * c).toFixed(2);
+    return `M${pt(121, -w)} C${pt(121 + L * .05, -w * 2.3)} ${pt(tip - L * .3, -w * .85)} ${pt(tip, 0)} C${pt(tip - L * .3, w * .85)} ${pt(121 + L * .05, w * 2.3)} ${pt(121, w)}`;
+  };
+  for (let k = 0; k < 8; k++) P.push(`<path d="${petal(k * 45, 146, 21)}"/>`);
+  for (let k = 0; k < 8; k++) P.push(`<path d="${petal(k * 45 + 22.5, 132, 13)}"/>`);
+  return `<svg class="pigura" viewBox="-150 -150 300 300" aria-hidden="true"><defs><linearGradient id="${id}" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#fbd3e2"/><stop offset=".5" stop-color="#dc5b8d"/><stop offset="1" stop-color="#f7b8cf"/></linearGradient></defs>`
+    + `<g fill="none" stroke="url(#${id})" stroke-width="1.7" stroke-linejoin="round" stroke-linecap="round">${P.join('')}</g><circle r="121" fill="none" stroke="url(#${id})" stroke-width="1"/></svg>`;
+}
 function crop(img, o, size) {                               // the same framing as the front: object-fit cover, position x y, zoom
   const c = document.createElement('canvas'); c.width = c.height = size; const g = c.getContext('2d', { willReadFrequently: true });
   const s = Math.max(size / img.naturalWidth, size / img.naturalHeight) * o.zoom, w = img.naturalWidth * s, h = img.naturalHeight * s;
@@ -63,7 +67,7 @@ return function coin(opt = {}, onFlip) {
   const img = make('img'); img.alt = o.alt; img.draggable = false; img.decoding = 'async'; Object.assign(img.style, { objectPosition: `${o.x}% ${o.y}%`, transform: `scale(${o.zoom})`, transformOrigin: `${o.x}% ${o.y}%` });
   const back = make('canvas'); back.width = back.height = S * 2.4; back.style.background = o.backColor; const front = make('span', 'side front', img), rear = make('span', 'side rear', back);
   front.insertAdjacentHTML('beforeend', pigura()); rear.insertAdjacentHTML('beforeend', pigura());
-  const edge = Array.from({ length: 9 }, (_, i) => { const e = make('span', 'edge'); e.style.transform = `translateZ(${i - 4}px)`; return e; });
+  const edge = Array.from({ length: 3 }, (_, i) => { const e = make('span', 'edge'); e.style.transform = `translateZ(${i - 1}px)`; return e; });
   const disc = make('span', 'disc', ...edge, rear, front), shade = make('span', 'shade'), b = make('button', 'coin', shade, disc); b.type = 'button';
   const box = make('figure', 'medal', b, make('figcaption', 'soft', o.hint));
   const say = () => { const f = Math.abs(Math.round(target / 180)) % 2; b.setAttribute('aria-label', f ? 'Show the photo' : 'Show the dot drawing'); };
