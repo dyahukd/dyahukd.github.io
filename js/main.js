@@ -104,18 +104,18 @@ function build(d) {
       ...d.body(d.show), d.cv && cvLine()),
     el('footer', { className: 'end' }, el('a', { href: '#' + next.id, textContent: 'Next: ' + next.label })));
 }
-const page = $('page'), $m = $('tools'); let here = null;
+const page = $('page'), $m = $('tools'), shelf = el('div', { className: 'lilies', aria: { hidden: 'true' } }); let here = null;             // shelf: the lilies of the page lie on it
 function measure() {
   const slot = page.querySelector('.slot'); if (!slot) return null;
   const s = slot.getBoundingClientRect(), w = page.querySelector('.wrap').getBoundingClientRect(), y = page.scrollTop;
-  return { x: s.left + s.width / 2, y: s.top + y + s.height / 2, r: s.width / 2, left: w.left, right: w.right, height: page.scrollHeight };
+  return { x: s.left + s.width / 2, y: s.top + y + s.height / 2, r: s.width / 2, left: w.left, right: w.right, height: Math.max(page.clientHeight, Math.ceil(w.bottom + y)) };
 }
 const grown = new ResizeObserver(() => here && Pond.layoutPage(measure()));
 function route() {
   const d = G.find(g => '#' + g.id === location.hash) ?? null; if (d === here && page.firstChild) return;
   const was = here; here = d; root.classList.toggle('away', !!d); grown.disconnect();
   if (d) {
-    dinner(false); page.replaceChildren(build(d)); page.querySelector('.bar').append($m); page.hidden = false; page.scrollTop = 0; document.title = `${d.title}, Dyah Utami`;
+    dinner(false); page.replaceChildren(build(d), shelf); page.querySelector('.bar').append($m); page.hidden = false; page.scrollTop = 0; document.title = `${d.title}, Dyah Utami`;
     Pond.visit(d.id, measure()); grown.observe(page.firstChild); if (was || document.activeElement !== document.body) page.querySelector('h2').focus({ preventScroll: true });
   } else {
     document.body.append($m); page.hidden = true; page.replaceChildren(); document.title = 'Dyah Utami'; Pond.visit(null);
@@ -143,7 +143,7 @@ const music = $('music'), LAP = 6; let decks = null, deck = 0, playing = false, 
 function fade(to, then) { clearInterval(ramp); ramp = setInterval(() => { level += Math.sign(to - level) * .03; if (Math.abs(to - level) < .031) { level = to; clearInterval(ramp); then?.(); } for (const a of decks) a.volume = level; }, 50); }
 function play(on) {
   playing = on; music.setAttribute('aria-pressed', on); music.lastElementChild.textContent = on ? 'pause music' : 'play music';
-  if (on && !decks) decks = [0, 1].map(i => { const a = new Audio('sound/pond.mp3'); a.volume = 0; a.ontimeupdate = () => { if (playing && i === deck && a.duration - a.currentTime < LAP) { deck = 1 - i; decks[deck].currentTime = 0; decks[deck].play().catch(() => {}); } }; return a; });
+  if (on && !decks) decks = [0, 1].map(i => { const a = new Audio('sound/pond.mp3?v=11'); a.volume = 0; a.ontimeupdate = () => { if (playing && i === deck && a.duration - a.currentTime < LAP) { deck = 1 - i; decks[deck].currentTime = 0; decks[deck].play().catch(() => {}); } }; return a; });
   if (on) decks[deck].play().then(() => fade(.6), () => play(false)); else if (decks) fade(0, () => decks.forEach(a => a.pause()));
 }
 music.onclick = () => play(!playing);
@@ -186,6 +186,7 @@ moon.onclick = () => { const r = moon.getBoundingClientRect(); Pond.ripple(r.lef
 
 Pond.start($('pond'), G, {
   scroll: () => here ? page.scrollTop : 0,
+  shelf: () => shelf,
   onEat: gulp,
   onRose: (x, y) => mood(root.dataset.mood === 'rose' ? 'night' : 'rose', x, y),
   onMove: menu => menu.forEach((q, i) => { lilies[i].style.transform = `translate(${(q.x - q.r * .95).toFixed(2)}px,${(q.y - q.r * .95).toFixed(2)}px)`; }),

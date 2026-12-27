@@ -48,6 +48,7 @@ h1 em{display:inline-block;letter-spacing:-.01em}
 
 /* the pages */
 #page{position:fixed;inset:0;overflow:hidden auto;overscroll-behavior:contain;scrollbar-width:thin;scrollbar-color:var(--line) transparent}
+.lilies{position:absolute;left:0;top:0;width:100%;overflow:hidden;pointer-events:none;z-index:-1}.lilies canvas{position:absolute;animation:arrive .9s .1s both}.lilies .now{animation:none}
 .wrap{width:min(880px,100% - 48px);margin:0 auto;padding:26px 0 0;animation:arrive .7s .25s both}
 @keyframes arrive{from{opacity:0}}
 .bar{display:flex;align-items:baseline;gap:2px 20px}
@@ -145,3 +146,6 @@ form output{font-size:16px;color:var(--soft)}
 @media(prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
 /* while the light spreads, every word waits its turn (--wait) and then changes colour softly */
 .turning h1,.turning h1 em,.turning .line,.turning #menu span,.turning #tools button{transition:color 1.4s ease,background-color 1.4s ease,border-color 1.4s ease,text-shadow 1.4s ease,filter 1.4s ease,--g1 1.4s ease,--g2 1.4s ease,--g3 1.4s ease!important;transition-delay:var(--wait,0s)!important}
+/* Android phones: blurring what lies behind a moving label costs more than the whole pond, so the labels are a little denser instead */
+.lite #menu span,.lite #tools button{-webkit-backdrop-filter:none;backdrop-filter:none}
+.lite[data-mood=night]{--glass:rgba(9,42,42,.68)}.lite[data-mood=day]{--glass:rgba(232,246,234,.8)}.lite[data-mood=rose]{--glass:rgba(255,236,240,.8)}

@@ -12,23 +12,24 @@ const MOOD = {
   day:   { tint: [.62, .82, .71],  cover: .60, light: [1.05, 1.05, 1.0], caus: .12, edge: [.40, .66, .55], vig: .38, day: 1 },
   rose:  { tint: [.90, .64, .70],  cover: .64, light: [1.05, .98, 1.0], caus: .12, edge: [.76, .40, .50], vig: .40, day: 1 }
 };
-let gl, cv, W = 0, H = 0, S = 1, quality = 1, prog = {}, tex = {}, fbo, scene, vao, vbo, quad;
+const lite = /Android/i.test(navigator.userAgent);            // phones whose graphics chip is often modest
+let gl, cv, W = 0, H = 0, S = 1, quality = 1, prog = {}, tex = {}, fbo, scene, glow, vao, vbo, quad;
 let pads = [], blooms = [], petals = [], menu = [], moon = { x: 0, y: 0, r: 40 }, koi = [], ripples = [], cb = {}, menuDef = [];
 let from = 'night', to = 'night', turn = 1, src = { x: 0, y: 0 };     // the change of light: from one mood to another, spreading out from src
 let now = 0, last = 0, here = null, slot = null, view = 0, pageAlpha = 0, wet = [], wetBlooms = [], ptr = { x: 0, y: 0, t: -99 }, raf = 0, ready = false;
 
 /* ---------- shaders ---------- */
 const VS = `#version 300 es
-layout(location=0) in vec2 p; layout(location=1) in vec2 uv; uniform vec2 res; out vec2 v; out vec2 at;
-void main(){ v=uv; at=p; gl_Position=vec4(p.x/res.x*2.-1., 1.-p.y/res.y*2., 0, 1); }`;
+layout(location=0) in vec2 p; layout(location=1) in vec2 uv; uniform vec2 res, off; out vec2 v; out vec2 at;
+void main(){ v=uv; at=p+off; gl_Position=vec4(at.x/res.x*2.-1., 1.-at.y/res.y*2., 0, 1); }`;
 // 0 where the old light still lies, 1 where the new light has arrived; the edge is wide and a little uneven, like light through water
-const TURN = `uniform vec4 wave; float turned(vec2 p){ vec2 d=p-wave.xy; float a=atan(d.y,d.x+.0001), r=length(d)*(1.+.05*sin(a*3.+1.)+.035*sin(a*7.-2.)); return 1.-smoothstep(wave.z-wave.w,wave.z,r); }
+const TURN = `uniform vec4 wave; float turned(vec2 p){ if(wave.z>1e5) return 1.; vec2 d=p-wave.xy; float a=atan(d.y,d.x+.0001), r=length(d)*(1.+.05*sin(a*3.+1.)+.035*sin(a*7.-2.)); return 1.-smoothstep(wave.z-wave.w,wave.z,r); }
 `;
 const FS_SPRITE = `#version 300 es
 precision highp float; in vec2 v; in vec2 at; out vec4 o; uniform sampler2D t; uniform vec3 light[2]; uniform vec4 opt; uniform vec4 f0; uniform vec4 f1; uniform float fm;
 // opt: x shadow, y blur, z opacity. Pairs hold the old and the new mood
 uniform vec3 tint[2]; uniform vec2 sh; uniform vec2 deep; ${TURN}
-void main(){ float k=turned(at); vec3 tn=mix(tint[0],tint[1],k); vec4 c=mix(texture(t,f0.xy+v*f0.zw,opt.y),texture(t,f1.xy+v*f1.zw,opt.y),fm);
+void main(){ float k=turned(at); vec3 tn=mix(tint[0],tint[1],k); vec4 c=texture(t,f0.xy+v*f0.zw,opt.y); if(fm>.002) c=mix(c,texture(t,f1.xy+v*f1.zw,opt.y),fm);
   if(opt.x>.5){ vec2 b=smoothstep(vec2(0),vec2(.16),min(v,1.-v)); c.a*=b.x*b.y*mix(sh.x,sh.y,k)*opt.z; o=vec4(tn*.12*c.a, c.a); return; }
   c.rgb*=mix(light[0],light[1],k); c.rgb=mix(c.rgb,tn*c.a,mix(deep.x,deep.y,k)); o=c*opt.z; }`;
 const FS_FLOOR = `#version 300 es
@@ -44,16 +45,9 @@ void main(){ ivec2 i=ivec2(gl_FragCoord.xy), m=textureSize(t,0)-1; vec2 c=texelF
   float next=c.x*2.-c.y+.42*((cross*4.+diag)/20.*6.-6.*c.x)*.5; next=mix(next,(cross*2.+diag)/12.,.012)*.991;
   vec2 ab=seg.zw-seg.xy, ap=at-seg.xy; float h=clamp(dot(ap,ab)/max(dot(ab,ab),1e-4),0.,1.), d=length(ap-ab*h)/push.y, q=d*d; next-=push.x*(1.-q)*exp(-q);
   o=vec4(clamp(next,-4.,4.),c.x,0,1); }`;
-const FS_WATER = `#version 300 es
-precision highp float; in vec2 v; out vec4 o; uniform sampler2D t; uniform sampler2D stir; uniform vec4 grid; uniform vec2 res; uniform float time,U; uniform vec2 cA,cV,cD; uniform vec3 edge[2]; ${TURN} uniform vec4 rp[12]; uniform vec3 moon;
-vec2 rings=vec2(0);
-vec2 slope(vec2 p){ vec2 s=vec2(0);
-  p/=U; float T=time;
-  s+=vec2(1,.4)*cos(dot(p,vec2(.011,.0045))+T*.7)*.5; s+=vec2(-.5,1)*cos(dot(p,vec2(-.007,.013))-T*.55)*.5;
-  s+=vec2(.7,-.8)*cos(dot(p,vec2(.021,-.024))+T*.95)*.28; s+=vec2(.2,1)*cos(dot(p,vec2(.006,.037))+T*1.2)*.16;
-  for(int i=0;i<12;i++){ float a=rp[i].z; if(a<0.) continue; vec2 d=p-rp[i].xy/U; float r=length(d)+.001, w=r-a*168.;
-    float e=exp(-w*w/1050.)*exp(-a*1.12)*smoothstep(0.,14.,r); rings+=d/r*cos(w*.158)*e*4.*rp[i].w; }
-  return s+rings; }
+// The cells of light and the slow noise are smooth, so they are painted small (one dot for two pixels, with a margin of 48) and the water reads them back
+const FS_CELLS = `#version 300 es
+precision highp float; in vec2 v; out vec4 o; uniform vec2 full; uniform float time,U;
 float web(vec2 p){ float T=time*.22; float m=1.; // moving cells, bright where edges meet
   vec2 g=floor(p),f=fract(p); float a=9.,b=9.;
   for(int y=-1;y<=1;y++)for(int x=-1;x<=1;x++){ vec2 c=vec2(x,y); vec2 h=fract(sin(vec2(dot(g+c,vec2(127.1,311.7)),dot(g+c,vec2(269.5,183.3))))*43758.5);
@@ -61,27 +55,42 @@ float web(vec2 p){ float T=time*.22; float m=1.; // moving cells, bright where e
   return 1.-smoothstep(0.,.32,sqrt(b)-sqrt(a)); }
 float hash(vec2 p){return fract(sin(dot(p,vec2(41.3,289.1)))*4578.3);}
 float ns(vec2 p){vec2 i=floor(p),f=fract(p);f=f*f*(3.-2.*f);return mix(mix(hash(i),hash(i+vec2(1,0)),f.x),mix(hash(i+vec2(0,1)),hash(i+vec2(1,1)),f.x),f.y);}
+void main(){ vec2 p=vec2(v.x,1.-v.y)*(full+96.)-48., q=p/(150.*U); q+=.22*vec2(sin(q.y*2.1+time*.2),cos(q.x*1.9-time*.17));
+  o=vec4(web(q),web(q*1.7+4.),ns(p/(330.*U)+time*.02),ns(p/(480.*U)+vec2(time*.011,3.))); }`;
+const FS_WATER = `#version 300 es
+precision highp float; in vec2 v; out vec4 o; uniform sampler2D t; uniform sampler2D stir; uniform sampler2D cells; uniform vec4 grid; uniform vec2 res; uniform float time,U; uniform vec2 cA,cV,cD; uniform vec3 edge[2]; ${TURN} uniform vec4 rp[12]; uniform vec3 moon;
+vec2 rings=vec2(0);
+vec2 slope(vec2 p){ vec2 s=vec2(0);
+  p/=U; float T=time;
+  s+=vec2(1,.4)*cos(dot(p,vec2(.011,.0045))+T*.7)*.5; s+=vec2(-.5,1)*cos(dot(p,vec2(-.007,.013))-T*.55)*.5;
+  s+=vec2(.7,-.8)*cos(dot(p,vec2(.021,-.024))+T*.95)*.28; s+=vec2(.2,1)*cos(dot(p,vec2(.006,.037))+T*1.2)*.16;
+  for(int i=0;i<12;i++){ float a=rp[i].z; if(a<0.) break; vec2 d=p-rp[i].xy/U; float r=length(d)+.001, w=r-a*168.;
+    float e=exp(-w*w/1050.)*exp(-a*1.12)*smoothstep(0.,14.,r); rings+=d/r*cos(w*.158)*e*4.*rp[i].w; }
+  return s+rings; }
+float hash(vec2 p){return fract(sin(dot(p,vec2(41.3,289.1)))*4578.3);}
+float ns(vec2 p){vec2 i=floor(p),f=fract(p);f=f*f*(3.-2.*f);return mix(mix(hash(i),hash(i+vec2(1,0)),f.x),mix(hash(i+vec2(0,1)),hash(i+vec2(1,1)),f.x),f.y);}
 float glint(vec2 p,float cell,float n){ vec2 c=p/cell, id=floor(c), f=fract(c)-.5; float h=hash(id+n); f-=(vec2(hash(id+n+3.),hash(id+n+9.))-.5)*.5;
-  float a=.5+h*1.1, w=pow(max(0.,sin(time*(.28+h*.3)+h*40.)),5.); f=mat2(cos(a),-sin(a),sin(a),cos(a))*f; return exp(-f.x*f.x*340.-f.y*f.y*5200.)*w; }
+  float a=.5+h*1.1, w=pow(max(0.,sin(time*(.28+h*.3)+h*40.)),5.); if(w<.002) return 0.; f=mat2(cos(a),-sin(a),sin(a),cos(a))*f; return exp(-f.x*f.x*340.-f.y*f.y*5200.)*w; }
 void main(){ vec2 p=v*res; vec2 s=slope(p);
   float K=turned(p), caus=mix(cA.x,cA.y,K), vig=mix(cV.x,cV.y,K), day=mix(cD.x,cD.y,K), front=4.*K*(1.-K); vec3 rim=mix(edge[0],edge[1],K);
   s+=normalize(p-wave.xy+.01)*front*.7;                       // the arriving light lifts the water a little
   vec2 w=vec2(0); if(grid.z>0.){ vec2 g=vec2(v.x,1.-v.y); w=vec2(texture(stir,g-vec2(grid.x,0)).x-texture(stir,g+vec2(grid.x,0)).x, texture(stir,g+vec2(0,grid.y)).x-texture(stir,g-vec2(0,grid.y)).x)*grid.z; s+=w; }
   vec2 u=(p+s*3.2*U)/res; vec3 c=texture(t,vec2(u.x,1.-u.y)).rgb;
-  vec2 q=(p+s*7.*U)/(150.*U); q+=.22*vec2(sin(q.y*2.1+time*.2),cos(q.x*1.9-time*.17));
-  float k=pow(web(q),2.6)*.7+pow(web(q*1.7+4.),3.)*.35; float patches=smoothstep(.3,.75,ns(p/(330.*U)+time*.02));
+  vec4 cell=texture(cells,(p+s*7.*U+48.)/(res+96.)); float k=pow(cell.x,2.6)*.7+pow(cell.y,3.)*.35, patches=smoothstep(.3,.75,cell.z);
   c+=c*k*caus*3.2*(.25+patches)+vec3(.7,.95,.85)*k*caus*.09*patches;
   float sp=pow(clamp(dot(normalize(vec3(-s*.42,1)),normalize(vec3(-.42,-.5,.76))),0.,1.),34.); c+=sp*mix(.13,.24,day)*vec3(.85,1,.96); float crest=dot(w+rings*.34,vec2(-.6,-.75)); c+=clamp(crest,0.,2.2)*mix(vec3(.085,.135,.130),vec3(.11,.12,.10),day); c*=1.+clamp(crest,-2.2,0.)*mix(.17,.11,day);     // one side of each wave catches the light, the other falls into shade
   c+=front*mix(vec3(.30,.42,.44),vec3(.42,.36,.24),cD.y)*.20;
-  c+=vec3(.17,.215,.215)*smoothstep(.42,.95,ns(p/(480.*U)+vec2(time*.011,3.)))*.42*(1.-day);      // pale sky caught in the water
+  c+=vec3(.17,.215,.215)*smoothstep(.42,.95,cell.w)*.42*(1.-day);      // pale sky caught in the water
   c+=mix(vec3(.62,.80,.78),vec3(1),day)*(glint(p/U,190.,0.)+glint(p/U+90.,310.,5.))*.42;
   // the moon lies on the water, whole at the top and torn into strips below; as day comes it fills up, settles and becomes the sun
-  float R=moon.z, calmed=1.-day; vec2 mp=(p-moon.xy)/R; float tear=smoothstep(-.7,1.1,mp.y), d=length(mp);
+  float R=moon.z, calmed=1.-day; vec2 mp=(p-moon.xy)/R; float tear=smoothstep(-.7,1.1,mp.y), d=length(mp), disc=0.;
+  if(d<3.2){
   vec2 q2=mp+vec2((ns(vec2(mp.y*5.5-time*.55,time*.4))-.5)*(.05+.42*tear*tear)*calmed+s.x*.04,s.y*.04);
   float strips=ns(vec2(q2.x*1.1+5.,mp.y*7.5-time*.8)), bite=mix(.90,-.12,day);
-  float disc=(1.-smoothstep(.95,1.04,length(q2)))*smoothstep(bite-.06,bite+.05,length(q2-vec2(.50,-.20)))*mix(1.,smoothstep(.22,.40,strips),tear*.9*calmed);
+  disc=(1.-smoothstep(.95,1.04,length(q2)))*smoothstep(bite-.06,bite+.05,length(q2-vec2(.50,-.20)))*mix(1.,smoothstep(.22,.40,strips),tear*.9*calmed);
   float shard=smoothstep(.60,.72,strips)*(1.-smoothstep(.15,.62,abs(q2.x+.32)))*smoothstep(.75,1.,mp.y)*(1.-smoothstep(1.2,2.1,mp.y))*.55*calmed;
   c=mix(c,mix(vec3(.90,.95,.90),vec3(1.,.985,.88),day),min(disc+shard,1.)*.92);
+  }
   c+=mix(vec3(.45,.62,.6),vec3(1.,.95,.75),day)*mix(.16,.34,day)*exp(-max(d-1.,0.)*1.5)*(1.-disc);
   vec2 e=(v-.5)*vec2(1.,.95); c=mix(c,rim,vig*smoothstep(.32,.78,length(e)));
   o=vec4(c,1); }`;
@@ -121,7 +130,7 @@ function look(t, { shadow = 0, blur = 0, alpha = 1, water = DRY, open = null, li
   gl.uniform4f(u.opt, shadow, blur, alpha, 0); gl.uniform2f(u.deep, water[0], water[1]);
   const [a, b] = light.length ? light : [light, light], A = MOOD[from].light, B = MOOD[to].light; LIT[0] = A[0] * a; LIT[1] = A[1] * a; LIT[2] = A[2] * a; LIT[3] = B[0] * b; LIT[4] = B[1] * b; LIT[5] = B[2] * b; gl.uniform3fv(u.light, LIT);
   if (open === null) { gl.uniform4fv(u.f0, FULL); gl.uniform4fv(u.f1, FULL); gl.uniform1f(u.fm, 0); }
-  else { const f = clamp(open, 0, 1) * (FRAMES - 1), i = Math.min(FRAMES - 2, f | 0); gl.uniform4fv(u.f0, cell(i)); gl.uniform4fv(u.f1, cell(i + 1)); gl.uniform1f(u.fm, f - i); }
+  else { const f = clamp(open, 0, 1) * (FRAMES - 1), whole = Math.abs(f - Math.round(f)) < .004, i = whole ? Math.round(f) : f | 0; gl.uniform4fv(u.f0, cell(i)); gl.uniform4fv(u.f1, cell(Math.min(FRAMES - 1, i + 1))); gl.uniform1f(u.fm, whole ? 0 : f - i); }
 }
 const Q = new Float32Array(16);
 function sprite(t, x, y, r, a, o = {}) {
@@ -205,25 +214,25 @@ function swim(k, dt) {
   const g = L * .97 / (N - 1); k.sp[0][0] = k.x; k.sp[0][1] = k.y; let pa = k.h + Math.PI;
   for (let i = 1; i < N; i++) { const a = k.sp[i - 1], b = k.sp[i]; let an = Math.atan2(b[1] - a[1], b[0] - a[0]), r = an - pa; r = Math.atan2(Math.sin(r), Math.cos(r)); an = pa + clamp(r, -.17, .17); b[0] = a[0] + Math.cos(an) * g; b[1] = a[1] + Math.sin(an) * g; pa = an; }
 }
-function meshKoi(k, ox, oy) {
-  const L = koiLen(), pt = (s, n) => {                      // s along the picture 0..1, n across -.5...5
-    const q = clamp((s - .03) / .97, 0, .9999), f = q * (N - 1), i = f | 0, m = f - i, A = k.sp[Math.max(0, i - 1)], B = k.sp[i], C = k.sp[i + 1], D = k.sp[Math.min(N - 1, i + 2)];
-    const cr = (a, b, c, d) => b + .5 * m * (c - a + m * (2 * a - 5 * b + 4 * c - d + m * (3 * (b - c) + d - a)));
-    const x = cr(A[0], B[0], C[0], D[0]), y = cr(A[1], B[1], C[1], D[1]);
-    const an = Math.atan2(lerp(C[1] - A[1], D[1] - B[1], m), lerp(C[0] - A[0], D[0] - B[0], m));
-    const power = .55 + clamp(k.v / L, 0, 1) * 1.1, wave = Math.sin(k.ph * 1.7 - s * 6.2) * L * .045 * (.1 + 1.25 * s * s) * power;
-    const fold = 1 + (Math.abs(n) > .1 ? .07 * Math.sin(k.ph * .8 - s * 7 + (n > 0 ? .7 : 0)) : 0), belly = 1 + .30 * (k.fat ?? 0) * (1 - Math.abs(n)) * Math.exp(-(((s - .3) / .2) ** 2)), w = n * L * .5 * fold * belly + wave;      // a well fed koi gets a round tummy
-    const ahead = s < .03 ? (.03 - s) * L : 0;
-    return [x - Math.sin(an) * w - Math.cos(an) * ahead + ox, y + Math.cos(an) * w - Math.sin(an) * ahead + oy];
-  };
-  const grid = [];
-  for (let i = 0; i <= MX; i++) { const row = []; for (let j = 0; j <= MY; j++) { const s = i / MX, n = j / MY - .5, sway = Math.abs(n) > .1 ? (Math.abs(n) - .1) * .09 * Math.sin(k.ph * 1.1 + s * 5) : 0; row.push(pt(s + sway, n)); } grid.push(row); }
-  let c = 0; const put = (i, j) => { const p = grid[i][j]; koiBuf[c++] = p[0]; koiBuf[c++] = p[1]; koiBuf[c++] = i / MX; koiBuf[c++] = j / MY; };
+const MESH = new Float32Array((MX + 1) * (MY + 1) * 2);
+function meshKoi(k) {                                       // bends the picture of the koi along its spine
+  const L = koiLen(), power = .55 + clamp(k.v / L, 0, 1) * 1.1; let c = 0;
+  for (let i = 0; i <= MX; i++) for (let j = 0; j <= MY; j++) {
+    const n = j / MY - .5, far = Math.abs(n) > .1, s = i / MX + (far ? (Math.abs(n) - .1) * .09 * Math.sin(k.ph * 1.1 + i / MX * 5) : 0);          // s along the picture 0..1, n across -.5...5
+    const f = clamp((s - .03) / .97, 0, .9999) * (N - 1), h = f | 0, m = f - h, A = k.sp[Math.max(0, h - 1)], B = k.sp[h], C = k.sp[h + 1], D = k.sp[Math.min(N - 1, h + 2)];
+    const x = B[0] + .5 * m * (C[0] - A[0] + m * (2 * A[0] - 5 * B[0] + 4 * C[0] - D[0] + m * (3 * (B[0] - C[0]) + D[0] - A[0]))), y = B[1] + .5 * m * (C[1] - A[1] + m * (2 * A[1] - 5 * B[1] + 4 * C[1] - D[1] + m * (3 * (B[1] - C[1]) + D[1] - A[1])));
+    const an = Math.atan2(lerp(C[1] - A[1], D[1] - B[1], m), lerp(C[0] - A[0], D[0] - B[0], m)), wave = Math.sin(k.ph * 1.7 - s * 6.2) * L * .045 * (.1 + 1.25 * s * s) * power;
+    const fold = 1 + (far ? .07 * Math.sin(k.ph * .8 - s * 7 + (n > 0 ? .7 : 0)) : 0), belly = 1 + .30 * (k.fat ?? 0) * (1 - Math.abs(n)) * Math.exp(-(((s - .3) / .2) ** 2)), w = n * L * .5 * fold * belly + wave;      // a well fed koi gets a round tummy
+    const ahead = s < .03 ? (.03 - s) * L : 0, si = Math.sin(an), co = Math.cos(an); MESH[c++] = x - si * w - co * ahead; MESH[c++] = y + co * w - si * ahead;
+  }
+  c = 0; const put = (i, j) => { const g = (i * (MY + 1) + j) * 2; koiBuf[c++] = MESH[g]; koiBuf[c++] = MESH[g + 1]; koiBuf[c++] = i / MX; koiBuf[c++] = j / MY; };
   for (let i = 0; i < MX; i++) { if (i) put(i, 0); for (let j = 0; j <= MY; j++) { put(i, j); put(i + 1, j); } if (i < MX - 1) put(i + 1, MY); }
-  return c / 4;
+  if (!k.vao) { k.vao = gl.createVertexArray(); k.vbo = gl.createBuffer(); gl.bindVertexArray(k.vao); wire(k.vbo); } else gl.bindBuffer(gl.ARRAY_BUFFER, k.vbo);
+  gl.bufferData(gl.ARRAY_BUFFER, koiBuf.subarray(0, c), gl.DYNAMIC_DRAW); gl.bindVertexArray(vao); k.count = c / 4;
 }
+function wire(b) { gl.bindBuffer(gl.ARRAY_BUFFER, b); gl.enableVertexAttribArray(0); gl.enableVertexAttribArray(1); gl.vertexAttribPointer(0, 2, gl.FLOAT, false, 16, 0); gl.vertexAttribPointer(1, 2, gl.FLOAT, false, 16, 8); }
 const leaf = (p, x, y, r, a, o) => sprite('pad_' + p.k, x, y, r * 1.28, a, o);
-const drawKoi = (k, ox, oy, o) => { const n = meshKoi(k, ox, oy); look('koi_' + k.kind, o); upload(koiBuf.subarray(0, n * 4), n, gl.TRIANGLE_STRIP); };
+const drawKoi = (k, ox, oy, o) => { look('koi_' + k.kind, o); gl.uniform2f(prog.sprite.u.off, ox, oy); gl.bindVertexArray(k.vao); gl.drawArrays(gl.TRIANGLE_STRIP, 0, k.count); gl.bindVertexArray(vao); gl.uniform2f(prog.sprite.u.off, 0, 0); };
 
 /* ---------- planting ---------- */
 function rng(a) { return () => { a |= 0; a = a + 0x6D2B79F5 | 0; let t = Math.imul(a ^ a >>> 15, 1 | a); t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) / 4294967296; }; }
@@ -245,7 +254,7 @@ function plant() {
     ? n <= 5 ? [[.27, .185], [.215, .655], [.77, .64], [.31, .85], [.72, .865]] : n === 6 ? [[.27, .185], [.2, .645], [.53, mid], [.79, .64], [.31, .86], [.71, .87]] : [[.27, .185], [.2, .645], [.53, mid], [.79, .64], [.215, .85], [.53, .895], [.82, .85]]
     : n <= 5 ? [[.235, a], [.1, .62], [.34, .80], [.655, .80], [.9, .57]] : n === 6 ? [[.235, a], [.095, .62], [.33, .80], [.64, .80], [.905, .57], [.585, b]] : [[.235, a], [.095, .6], [.285, .81], [.5, .785], [.715, .81], [.905, .57], [.585, b]];
   const roam = phone ? 9 : clamp(W * .03, 16, 46);
-  menu = menuDef.map((m, i) => { const x = spots[i][0] * W, y = spots[i][1] * H; return { id: m.id, kind: m.flower, ax: x, ay: y, x, y, vx: 0, vy: 0, roam, ph: i * 2.3 + .6, r: mr, a: i * .8 + .3, tilt: 0, open: REST, hover: false, go: here === m.id ? 1 : 0, alpha: here && here !== m.id ? 0 : 1,
+  menu = menuDef.map((m, i) => { const x = spots[i][0] * W, y = spots[i][1] * H; return { id: m.id, kind: m.flower, ax: x, ay: y, x, y, vx: 0, vy: 0, roam, ph: i * 2.3 + .6, r: mr, a: i * .8 + .3, tilt: 0, open: here === m.id ? 1 : REST, hover: false, go: here === m.id ? 1 : 0, alpha: here && here !== m.id ? 0 : 1,
     leaf: { dx: i % 2 ? .42 : -.42, dy: .2, s: 1.16, a: i % 2 ? .5 : 2.7, k: [0, 1, 3][i % 3] } }; });
   moon = phone ? { x: W * .8, y: H * .13, r: 25 } : { x: W * .81, y: H * .22, r: 43 * U };
   pads = []; blooms = []; petals = [];
@@ -259,16 +268,16 @@ function plant() {
 }
 // On a page the leaves lie along the margins and scroll with the text; none of them sits under a word.
 function layoutPage(m) {
-  if (!m) return; slot = m; wet = []; wetBlooms = []; const R = rng(menuDef.findIndex(d => d.id === here) + 3), gap = m.left - 34;
+  if (!m) return; slot = m; pinned.wet = pinned.title = false; wet = []; wetBlooms = []; const R = rng(menuDef.findIndex(d => d.id === here) + 3), gap = m.left - 34;
   if (gap > 96) for (let y = 330, i = (R() * 2) | 0; y < m.height - 330; y += 330 + R() * 150, i++) {
     const r = clamp(gap * .42, 40, 96) * (.72 + .28 * R()), x = Math.min(r * (.15 + .7 * R()), gap - r), p = newPad(i % 2 ? W - x : x, y, r, [0, 1, 3][i % 3], R() * TAU); wet.push(p);
     if (i % 2 === 0) wetBlooms.push(newBloom(p, .1, .05, r * .68, i % 4 ? 'white' : 'pink', R() * TAU, R() < .3 ? 3 / 7 : 1));
   }
   const s = W < 640 ? .72 : 1, x = m.right - 74 * s, y = m.height - 112 * s, big = newPad(x, y, 80 * s, 0, 3.6), wee = newPad(x - 112 * s, y + 52 * s, 38 * s, 3, .8);
   wet.push(big, wee); wetBlooms.push(newBloom(big, -.08, -.1, 56 * s, menuDef.find(d => d.id === here)?.flower ?? 'pink', 1.1));
-  if (paused) still();
+  for (const p of wet) p.fixed = true; if (paused) still(); else if (ready && pins.length) draw();
 }
-function push(o, dt, amount, sy = 0) { for (const r of ripples) { const age = now - r.t, d = Math.hypot(o.x - r.x, o.y - sy - r.y) || 1, w = d - age * 168 * r.u; if (Math.abs(w) < 26) { const f = amount * Math.exp(-age * 1.2) * dt * r.s; o.vx += (o.x - r.x) / d * f; o.vy += (o.y - sy - r.y) / d * f; } } }
+function push(o, dt, amount) { for (const r of ripples) { const age = now - r.t, d = Math.hypot(o.x - r.x, o.y - r.y) || 1, w = d - age * 168 * r.u; if (Math.abs(w) < 26) { const f = amount * Math.exp(-age * 1.2) * dt * r.s; o.vx += (o.x - r.x) / d * f; o.vy += (o.y - r.y) / d * f; } } }
 function ripple(x, y, s = 1) { ripples.push({ x, y, t: now, s, u: clamp(Math.sqrt(W * H) / 1150, .6, 1.35) }); if (ripples.length > 12) ripples.shift(); }
 
 /* ---------- time ---------- */
@@ -277,9 +286,8 @@ function step(dt) {
   ripples = ripples.filter(r => now - r.t < 5);
   serve(dt);
   for (const k of koi) { swim(k, dt); if (Math.random() < dt * .10) ripple(k.x, k.y, .28); }
-  const sy = cb.scroll?.() ?? 0;
   view = lerp(view, here ? 1 : 0, 1 - Math.exp(-dt * 3.2)); pageAlpha = lerp(pageAlpha, here ? 1 : 0, 1 - Math.exp(-dt * (here ? 2.2 : 7)));
-  for (const p of [...pads, ...wet]) { push(p, dt, 90, wet.includes(p) ? sy : 0); p.vx += (p.x0 + Math.sin(now * .23 + p.ph) * 5 - p.x) * dt * 1.4; p.vy += (p.y0 + Math.cos(now * .19 + p.ph * 2) * 5 - p.y) * dt * 1.4; const f = Math.exp(-dt * 1.6); p.vx *= f; p.vy *= f; p.x += p.vx * dt; p.y += p.vy * dt; }
+  for (const p of pads) { push(p, dt, 90); p.vx += (p.x0 + Math.sin(now * .23 + p.ph) * 5 - p.x) * dt * 1.4; p.vy += (p.y0 + Math.cos(now * .19 + p.ph * 2) * 5 - p.y) * dt * 1.4; const f = Math.exp(-dt * 1.6); p.vx *= f; p.vy *= f; p.x += p.vx * dt; p.y += p.vy * dt; }
   for (const m of menu) {
     if (!here) {
       if (m.hover) { const f = Math.exp(-dt * 7); m.vx *= f; m.vy *= f; }                       // hold still under the pointer
@@ -332,15 +340,46 @@ function stirWater() {
 function stir(x, y) {                                       // only on the pages; the home pond answers to taps
   if (!here || paused || !ready) return; if (hand.fresh || now - hand.t > 1.2) { hand.px = x; hand.py = y; hand.fresh = false; }
   const go = Math.hypot(x - hand.x, y - hand.y); if (!pool && (hand.far = (hand.far ?? 0) + go) > 70) { hand.far = 0; ripple(x, y, .35); }
-  const sy = cb.scroll?.() ?? 0; for (const p of wet) { const d = Math.hypot(p.x - x, p.y - sy - y); if (d < p.r * 1.7 && go < 200) { p.vx += clamp(x - hand.x, -30, 30) * .35; p.vy += clamp(y - hand.y, -30, 30) * .35; } }          // leaves rock as it passes
   hand.x = x; hand.y = y; hand.t = now;
 }
+const LEAF = m => m.day ? .98 : .80;
+function floatLeaf([p, x, y, r, al], light) { const a = p.a + (p.fixed ? 0 : Math.sin(now * .15 + p.ph) * .05); leaf(p, x + 3, y + 5, r * 1.01, a, { shadow: 1, blur: 2.5, alpha: .7 * al }); leaf(p, x, y, r, a, { light, alpha: al }); }
+function floatFlower([kind, x, y, r, a, open, al, br]) { sprite(kind, x + r * .1, y + r * .16, r * 1.02, a, { shadow: 1, blur: 3, alpha: .85 * al, open }); sprite(kind, x, y, r, a, { open, alpha: al, light: br }); }
+function lily(m, x, y, r) {                                 // a menu lily: its leaf and its flower
+  const l = m.leaf, c = Math.cos(m.tilt), n = Math.sin(m.tilt);
+  return [[{ k: l.k, a: l.a + m.tilt, ph: 0, fixed: true }, x + (l.dx * c - l.dy * n) * r, y + (l.dx * n + l.dy * c) * r, r * l.s, m.alpha], [m.kind, x, y, r * 1.12, m.a + m.tilt + m.go * .5, m.open, m.alpha, 1.05]];
+}
+/* ---------- the lilies of a page: painted once, then laid into the page itself, so they scroll with the words and keep still ---------- */
+const pinned = { wet: false, title: false }; let pins = [];
+function pin() {
+  const shelf = cb.shelf?.(); if (!shelf || !ready) return;
+  if (!here || turn < 1) { pinned.wet = pinned.title = false; if (pins.length) { pins = []; shelf.replaceChildren(); } return; }      // while the light changes, the pond draws them
+  const m = menu.find(m => m.id === here), home = m && slot && m.go > .995 && m.alpha > .985 && m.open > .98; if (pinned.wet && (pinned.title || !home)) return;
+  const U = clamp(Math.sqrt(W * H) / 1150, .6, 1.35), before = new Map(pins.map(q => [q.key, q])), had = pins.length > 0; pins = [];
+  const lay = (x, y, half, leaves, flowers, now) => {
+    const z = Math.min(Math.min(devicePixelRatio || 1, 2), Math.min(cv.width, cv.height) / half / 2), n = Math.round(half * 2 * z), rel = v => Math.round(v * 10), key = JSON.stringify([to, n, U.toFixed(3), leaves.map(([p, a, b, r]) => [p.k, rel(p.a), rel(a - x), rel(b - y), rel(r)]), flowers.map(([k, a, b, r, t, o]) => [k, rel(a - x), rel(b - y), rel(r), rel(t), rel(o)])]);
+    let q = before.get(key); before.delete(key);
+    if (!q) {
+      const c = document.createElement('canvas'), u = prog.sprite.u; c.width = c.height = n; c.style.width = c.style.height = half * 2 + 'px'; if (now) c.className = 'now';
+      target(null, cv.width, cv.height); gl.clearColor(0, 0, 0, 0); gl.clear(gl.COLOR_BUFFER_BIT); gl.enable(gl.BLEND); gl.blendFunc(gl.ONE, gl.ONE_MINUS_SRC_ALPHA); gl.activeTexture(gl.TEXTURE0);
+      use(prog.sprite, cv.width / z, cv.height / z); gl.uniform4fv(u.wave, front()); gl.uniform3fv(u.tint, two(m => m.tint).flat()); gl.uniform2fv(u.sh, two(m => m.day ? .26 : .62)); gl.uniform2f(u.off, half - x, half - y);
+      for (const [p, a, b, r] of leaves) leaf(p, a + 20 * U, b + 30 * U, r * 1.07, p.a, { shadow: 1, blur: 4.6 });
+      for (const l of leaves) floatLeaf(l, two(LEAF)); flowers.forEach(floatFlower); gl.uniform2f(u.off, 0, 0);
+      c.getContext('2d').drawImage(cv, 0, 0, n, n, 0, 0, n, n); q = { key, c };
+    }
+    const d = devicePixelRatio || 1; q.c.style.left = Math.round((x - half) * d) / d + 'px'; q.c.style.top = Math.round((y - half) * d) / d + 'px'; pins.push(q);
+  };
+  for (const p of wet) lay(p.x, p.y, Math.ceil(p.r * 1.37 + 32 * U), [[p, p.x, p.y, p.r, 1]], wetBlooms.filter(b => b.pad === p).map(b => [b.kind, p.x + b.dx, p.y + b.dy, b.r, b.a, b.rest, 1, 1]), had || pageAlpha > .98);
+  if (home) { m.go = m.alpha = m.open = 1; const r = slot.r * .84, [l, f] = lily(m, slot.x, slot.y, r); lay(slot.x, slot.y, Math.ceil(r * 2.05 + 32 * U), [l], [f], true); }
+  pinned.wet = true; pinned.title = !!home; shelf.style.height = slot.height + 'px'; const on = new Set(pins.map(q => q.c)); for (const c of [...shelf.children]) if (!on.has(c)) c.remove(); for (const c of on) if (c.parentNode !== shelf) shelf.append(c);
+}
 function draw() {
-  if (!here) cb.onMove?.(menu);
+  pin(); if (!here) cb.onMove?.(menu);
   const w = cv.width, h = cv.height, U = clamp(Math.sqrt(W * H) / 1150, .6, 1.35);
   gl.activeTexture(gl.TEXTURE0); gl.enable(gl.BLEND); gl.blendFunc(gl.ONE, gl.ONE_MINUS_SRC_ALPHA);
   target(fbo, w, h);
-  const tints = two(m => m.tint).flat(), wave = front(); stirWater(); target(fbo, w, h); gl.enable(gl.BLEND);
+  const tints = two(m => m.tint).flat(), wave = front(); stirWater(); gl.disable(gl.BLEND);
+  target(glow.fbo, glow.w, glow.h); use(prog.cells); gl.uniform2f(prog.cells.u.full, W, H); gl.uniform1f(prog.cells.u.time, now); gl.uniform1f(prog.cells.u.U, U); upload(quad, 4, gl.TRIANGLE_STRIP); target(fbo, w, h); gl.enable(gl.BLEND);
   use(prog.floor); gl.uniform4fv(prog.floor.u.wave, wave); gl.uniform3fv(prog.floor.u.tint, tints); gl.uniform2fv(prog.floor.u.cover, two(m => lerp(m.cover, .84, view))); gl.bindTexture(gl.TEXTURE_2D, tex.floor); upload(quad, 4, gl.TRIANGLE_STRIP);
   use(prog.sprite); gl.uniform4fv(prog.sprite.u.wave, wave); gl.uniform3fv(prog.sprite.u.tint, tints); gl.uniform2fv(prog.sprite.u.sh, two(m => m.day ? .26 : .62));
   const sy = cb.scroll?.() ?? 0, soft = calm.matches || paused, fade = !here ? 1 : paused ? 0 : clamp(1 - (now - left - 5) / 1.5, 0, 1),      // they swim away by themselves; this only catches a straggler
@@ -349,52 +388,58 @@ function draw() {
   const leaves = [], flowers = [], out = 1 + (soft ? 0 : view * .22), homeA = clamp(1 - view * 1.25, 0, 1);
   const hx = x => W / 2 + (x - W / 2) * out, hy = y => H / 2 + (y - H / 2) * out;
   if (homeA > .01) { for (const p of pads) leaves.push([p, hx(p.x), hy(p.y), p.r, homeA]); for (const b of blooms) flowers.push([b.kind, hx(b.pad.x + b.dx), hy(b.pad.y + b.dy), b.r, b.a, b.open, homeA, 1]); }
-  if (pageAlpha > .01) { const seen = (y, r) => y > -r * 2 && y < H + r * 2;
+  if (pageAlpha > .01 && !pinned.wet) { const seen = (y, r) => y > -r * 2 && y < H + r * 2;
     for (const p of wet) if (seen(p.y - sy, p.r)) leaves.push([p, p.x, p.y - sy, p.r, pageAlpha]);
     for (const b of wetBlooms) if (seen(b.pad.y - sy, b.r)) flowers.push([b.kind, b.pad.x + b.dx, b.pad.y + b.dy - sy, b.r, b.a, b.open, pageAlpha, 1]); }
-  for (const m of menu) { if (m.alpha < .01) continue; const g = m.go, x = slot ? lerp(m.x, slot.x, g) : m.x, y = slot ? lerp(m.y, slot.y - sy, g) : m.y, r = slot ? lerp(m.r, slot.r * .84, g) : m.r, l = m.leaf;
-    const c = Math.cos(m.tilt), n = Math.sin(m.tilt); leaves.push([{ k: l.k, a: l.a + m.tilt, ph: 0, fixed: true }, x + (l.dx * c - l.dy * n) * r, y + (l.dx * n + l.dy * c) * r, r * l.s, m.alpha]); flowers.push([m.kind, x, y, r * 1.12, m.a + m.tilt + g * .5, m.open, m.alpha, 1.05]); }
-  for (const k of fish) drawKoi(k, 22 * U, 34 * U, { shadow: 1, blur: 4.6, alpha: .8 * fade });
+  for (const m of menu) { if (m.alpha < .01 || pinned.title && m.id === here) continue; const g = m.go, x = slot ? lerp(m.x, slot.x, g) : m.x, y = slot ? lerp(m.y, slot.y - sy, g) : m.y, r = slot ? lerp(m.r, slot.r * .84, g) : m.r, [l, f] = lily(m, x, y, r); leaves.push(l); flowers.push(f); }
+  fish.forEach(meshKoi); for (const k of fish) drawKoi(k, 22 * U, 34 * U, { shadow: 1, blur: 4.6, alpha: .8 * fade });
   for (const [p, x, y, r, al] of leaves) leaf(p, x + 20 * U, y + 30 * U, r * 1.07, p.a, { shadow: 1, blur: 4.6, alpha: al });
   for (const k of fish) drawKoi(k, 0, 0, { alpha: fade, water: two(m => m.day ? .06 : k.kind === 'white' ? .27 : .14), light: 1.04 });
   target(null, w, h);
-  use(prog.water); const u = prog.water.u; gl.activeTexture(gl.TEXTURE1); gl.bindTexture(gl.TEXTURE_2D, pool ? pool.tex[pool.i] : scene); gl.uniform1i(u.stir, 1); gl.activeTexture(gl.TEXTURE0); gl.bindTexture(gl.TEXTURE_2D, scene);
+  use(prog.water); const u = prog.water.u; gl.activeTexture(gl.TEXTURE1); gl.bindTexture(gl.TEXTURE_2D, pool ? pool.tex[pool.i] : scene); gl.uniform1i(u.stir, 1); gl.activeTexture(gl.TEXTURE2); gl.bindTexture(gl.TEXTURE_2D, glow.tex); gl.uniform1i(u.cells, 2); gl.activeTexture(gl.TEXTURE0); gl.bindTexture(gl.TEXTURE_2D, scene);
   gl.uniform4f(u.grid, pool ? 1 / pool.w : 0, pool ? 1 / pool.h : 0, pool && now - hand.t < 7 ? 5.5 : 0, 0);
   gl.uniform1f(u.time, now); gl.uniform4fv(u.wave, wave); gl.uniform2fv(u.cA, two(m => m.caus * lerp(1, .4, view))); gl.uniform2fv(u.cV, two(m => m.vig)); gl.uniform2fv(u.cD, two(m => m.day)); gl.uniform1f(u.U, U); gl.uniform3fv(u.edge, two(m => m.edge).flat()); gl.uniform3f(u.moon, moon.x, lerp(moon.y, -moon.r * 6, view), moon.r);
   const rp = new Float32Array(48).fill(-1); ripples.forEach((r, i) => rp.set([r.x, r.y, now - r.t, r.s], i * 4)); gl.uniform4fv(u.rp, rp); upload(quad, 4, gl.TRIANGLE_STRIP);
   use(prog.sprite);
-  const leafLight = two(m => m.day ? .98 : .80);
-  for (const [p, x, y, r, al] of leaves) { const a = p.a + (p.fixed ? 0 : Math.sin(now * .15 + p.ph) * .05); leaf(p, x + 3, y + 5, r * 1.01, a, { shadow: 1, blur: 2.5, alpha: .7 * al }); leaf(p, x, y, r, a, { light: leafLight, alpha: al }); }
+  const leafLight = two(LEAF);
+  for (const l of leaves) floatLeaf(l, leafLight);
   if (homeA > .01) for (const f of food) { const age = now - f.t; if (age < 0) continue; const fall = clamp(age / .3, 0, 1), z = 1 + (1 - fall) * 1.6, al = homeA * clamp(age * 8, 0, 1) * clamp((26 - age) / 3, 0, 1);
     sprite('pellet', f.x + 2 + (1 - fall) * 16, f.y + 3 + (1 - fall) * 26, f.r * 1.5, f.a, { shadow: 1, blur: 1.5, alpha: al }); sprite('pellet', f.x, f.y, f.r * z, f.a, { alpha: al }); }
   if (homeA > .01) for (const p of petals) { sprite('petal_' + p.k, p.x + 2, p.y + 4, p.r, p.a, { shadow: 1, blur: 2, alpha: .6 * homeA }); sprite('petal_' + p.k, p.x, p.y, p.r, p.a, { alpha: homeA }); }
-  for (const [kind, x, y, r, a, open, al, br] of flowers) { sprite(kind, x + r * .1, y + r * .16, r * 1.02, a, { shadow: 1, blur: 3, alpha: .85 * al, open }); sprite(kind, x, y, r, a, { open, alpha: al, light: br }); }
+  flowers.forEach(floatFlower);
 }
 // Keeping pace: a slow device gets a slightly smaller picture, but never one small enough to look blurred, only if that really helps, and it is
 // sharpened again once things are quick. The change of light is not counted: it is heavy for a moment, and the pond must be as sharp after it as before.
-let times = [], trial = null, stuck = false, good = 0, ups = 0;
-const sharpest = () => Math.min(devicePixelRatio || 1, 2), least = () => Math.min(1, Math.max(1 / sharpest(), .75));
+// Android phones start a little smaller; one that still cannot draw every frame draws every other one, which looks calmer than an uneven beat.
+let times = [], trial = null, stuck = false, good = 0, ups = 0, strain = 0, halved = false;
+const sharpest = () => Math.min(devicePixelRatio || 1, 2), most = lite ? .7 : 1, slow = lite ? 21 : 27, least = () => Math.min(most, lite ? .5 : Math.max(1 / sharpest(), .75));
+quality = most;
 function pace(real) {
-  if (turn < 1 || real > 400) { times = []; return; }
-  if (times.push(real) < 70) return; const mid = times.sort((a, b) => a - b)[35]; times = [];
+  if (turn < 1 || real > 400 || halved) { times = []; return; }
+  if (times.push(real) < 70) return; const mid = times.sort((a, b) => a - b).slice(0, 65).reduce((a, b) => a + b) / 65; times = [];          // the usual frame, leaving out a few hiccups
   const set = q => { quality = q; good = 0; size(true); };
-  if (trial) { const t = trial; trial = null; if (mid > t.mid * .88) { stuck = true; set(t.q); return; } }        // no quicker than before, so give the sharpness back
-  if (mid > 27) { if (!stuck && quality > least()) { trial = { q: quality, mid }; set(Math.max(least(), quality * .82)); } }
-  else if (mid < 20 && quality < 1 && ups < 3 && ++good >= 5) { ups++; set(Math.min(1, quality / .82)); }
+  strain = mid > slow && mid < 30 ? strain + 1 : 0; if (lite && strain > 4) { halved = true; return; }
+  if (trial) { const t = trial; trial = null; if (mid > t.mid * .88) { if (lite && quality > least()) { trial = t; set(least()); } else { stuck = true; set(t.q); } return; } }        // no quicker than before, so give the sharpness back
+  if (mid > slow) { if (!stuck && quality > least()) { trial = { q: quality, mid }; set(Math.max(least(), quality * .82)); } }
+  else if (mid < 20 && quality < most && ups < (lite ? 1 : 3) && ++good >= 5) { ups++; set(Math.min(most, quality / .82)); }
 }
 function frame(t) {
-  raf = requestAnimationFrame(frame); const dt = Math.min(.05, (t - last) / 1000 || .016), real = t - last; last = t; pace(real);
+  raf = requestAnimationFrame(frame); if (halved && t - last < 28) return;
+  const dt = Math.min(.05, (t - last) / 1000 || .016), real = t - last; last = t; pace(real);
   hand.due += dt; step(calm.matches ? dt * .8 : dt); draw();
 }
 const wake = () => { cancelAnimationFrame(raf); if (!ready) return; if (paused) draw(); else if (!document.hidden) { last = performance.now(); raf = requestAnimationFrame(frame); } };
 const still = () => { if (ready && paused) { const save = koi; koi = []; for (let i = 0; i < 60; i++) step(.05); koi = save; ripples = []; draw(); } };   // while paused: jump to the new state
+function canvasFor(t, f, w, h) {                             // a texture that can be painted on
+  gl.bindTexture(gl.TEXTURE_2D, t); gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, w, h, 0, gl.RGBA, gl.UNSIGNED_BYTE, null);
+  for (const [k, v] of [[gl.TEXTURE_MIN_FILTER, gl.LINEAR], [gl.TEXTURE_MAG_FILTER, gl.LINEAR], [gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE], [gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE]]) gl.texParameteri(gl.TEXTURE_2D, k, v);
+  gl.bindFramebuffer(gl.FRAMEBUFFER, f); gl.framebufferTexture2D(gl.FRAMEBUFFER, gl.COLOR_ATTACHMENT0, gl.TEXTURE_2D, t, 0);
+}
 function size(keep) {
   const w = cv.clientWidth, h = cv.clientHeight; if (!w || !h) return; const changed = w !== W || h !== H, sx = W ? w / W : 1, sy = H ? h / H : 1; W = w; H = h;
   S = Math.min(devicePixelRatio || 1, 2) * quality; cv.width = Math.round(W * S); cv.height = Math.round(H * S);
   quad = new Float32Array([0, 0, 0, 0, W, 0, 1, 0, 0, H, 0, 1, W, H, 1, 1]);
-  gl.bindTexture(gl.TEXTURE_2D, scene); gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, cv.width, cv.height, 0, gl.RGBA, gl.UNSIGNED_BYTE, null);
-  for (const [k, v] of [[gl.TEXTURE_MIN_FILTER, gl.LINEAR], [gl.TEXTURE_MAG_FILTER, gl.LINEAR], [gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE], [gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE]]) gl.texParameteri(gl.TEXTURE_2D, k, v);
-  gl.bindFramebuffer(gl.FRAMEBUFFER, fbo); gl.framebufferTexture2D(gl.FRAMEBUFFER, gl.COLOR_ATTACHMENT0, gl.TEXTURE_2D, scene, 0);
+  canvasFor(scene, fbo, cv.width, cv.height); if (changed) { glow.w = Math.ceil((W + 96) / 2); glow.h = Math.ceil((H + 96) / 2); canvasFor(glow.tex, glow.fbo, glow.w, glow.h); }
   if (changed) digPool();
   if (changed && !keep) { for (const k of koi) { k.x *= sx; k.y *= sy; k.wt = 0; } plant(); }
 }
@@ -405,17 +450,16 @@ function tap(x, y) {
   ripple(x, y); ptr.t = -99; const sy = cb.scroll?.() ?? 0;
   if (!here) for (const k of koi) { const mx = (k.x + k.sp[6][0]) / 2, my = (k.y + k.sp[6][1]) / 2, d = Math.hypot(mx - x, my - y); if (d < 420) { k.dart = clamp(1.25 - d / 480, .35, 1) * (calm.matches ? .45 : 1); k.fx = (mx - x) / (d || 1); k.fy = (my - y) / (d || 1); k.wt = 0; } }
   const b = (here ? wetBlooms : blooms).findLast(b => Math.hypot(b.pad.x + b.dx - x, b.pad.y + b.dy - sy - y) < Math.max(b.r, 24));
-  if (b) { b.kick = .45; b.taps = now - (b.at ?? -9) < 2.5 ? b.taps + 1 : 1; b.at = now; if (b.taps >= 5) { b.taps = 0; cb.onRose?.(b.pad.x + b.dx, b.pad.y + b.dy - sy); } }
+  if (b) { b.kick = here ? 0 : .45; b.taps = now - (b.at ?? -9) < 2.5 ? b.taps + 1 : 1; b.at = now; if (b.taps >= 5) { b.taps = 0; cb.onRose?.(b.pad.x + b.dx, b.pad.y + b.dy - sy); } }
   still();
 }
 async function start(canvas, defs, callbacks) {
-  cv = canvas; menuDef = defs; cb = callbacks; W = innerWidth; H = innerHeight; plant();
+  if (lite) document.documentElement.classList.add('lite'); cv = canvas; menuDef = defs; cb = callbacks; W = innerWidth; H = innerHeight; plant();
   gl = cv.getContext('webgl2', { antialias: false, alpha: true, premultipliedAlpha: true });
   if (!gl) return;                                           // the words and menu still work on a plain ground
-  prog = { sprite: program(FS_SPRITE), floor: program(FS_FLOOR), water: program(FS_WATER), stir: program(FS_STIR) };
-  vao = gl.createVertexArray(); gl.bindVertexArray(vao); vbo = gl.createBuffer(); gl.bindBuffer(gl.ARRAY_BUFFER, vbo);
-  gl.enableVertexAttribArray(0); gl.enableVertexAttribArray(1); gl.vertexAttribPointer(0, 2, gl.FLOAT, false, 16, 0); gl.vertexAttribPointer(1, 2, gl.FLOAT, false, 16, 8);
-  fbo = gl.createFramebuffer(); scene = gl.createTexture(); W = H = 0; size();
+  prog = { sprite: program(FS_SPRITE), floor: program(FS_FLOOR), water: program(FS_WATER), cells: program(FS_CELLS), stir: program(FS_STIR) };
+  vao = gl.createVertexArray(); gl.bindVertexArray(vao); vbo = gl.createBuffer(); wire(vbo);
+  fbo = gl.createFramebuffer(); scene = gl.createTexture(); glow = { fbo: gl.createFramebuffer(), tex: gl.createTexture(), w: 1, h: 1 }; W = H = 0; size();
   await Promise.all(['floor', ...KOI.map(k => 'koi_' + k), ...BLOOM, 'pad_0', 'pad_1', 'pad_3', 'petal_0', 'petal_1', 'pellet'].map(load));
   koi = KOI.map(newKoi); for (let i = 0; i < 160; i++) step(1 / 30); ripples = [];
   ready = true; cv.style.opacity = 1; wake();
@@ -428,7 +472,7 @@ async function start(canvas, defs, callbacks) {
   cv.addEventListener('click', e => tap(e.clientX, e.clientY));
 }
 return { start, ripple, mood, arrives, hover: (id, on) => { for (const m of menu) if (m.id === id) m.hover = on; still(); }, tap, layoutPage,
-  visit: (id, m) => { if (id && !here) left = now; here = id; if (id) { pageAlpha = 0; layoutPage(m); } else koi.forEach(comeBack); food = []; still(); },
+  visit: (id, m) => { if (id && !here) left = now; here = id; pinned.wet = pinned.title = false; pins = []; cb.shelf?.().replaceChildren(); if (id) { pageAlpha = 0; layoutPage(m); } else koi.forEach(comeBack); food = []; still(); },
   feed, feeding: on => { feeding = on; },
   scrolled: () => { if (ready && paused) draw(); },
   pause: on => { paused = on; wake(); }, calm,

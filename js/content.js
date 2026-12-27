@@ -255,7 +255,7 @@ window.GARDEN = {
     { name: `Design & Modeling`, text: `Figma · Canva · Blender · Unity · draw.io · StarUML · JaamSim` },
     { name: `Development Tools`, text: `Git · GitHub · VS Code · Appwrite · FileZilla` },
     { name: `Networking & Systems`, text: `Ubuntu · VMware · GNS3 · Wireshark` },
-    { name: `Languages`, text: `Indonesian · English · Arabic · basic Mandarin` },
+    { name: `Languages`, text: `Indonesian · English · Arabic` },
   ],
 
 
