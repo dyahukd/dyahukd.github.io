@@ -51,9 +51,9 @@ window.GARDEN = {
   about: {
     lead: `Every waterlily starts small, somewhere beneath the surface. So does every idea.`,
     text: [
-      `This garden belongs to Dyah Utami, an Informatics undergraduate at Institut Teknologi Sepuluh Nopember (ITS). I'm a software engineering and machine learning enthusiast.`,
-      `On the surface, I love front end: building what people see and use, and making it feel right. Beneath it, I explore machine learning and academic research. Visitors are welcome in Indonesian, English, اللغة العربية, and a little 中文.`,
-      `Now looking for the next pond to bloom in, somewhere I can grow as a front end developer, software engineer, or machine learning explorer.`,
+      `This garden belongs to Dyah Utami, an Informatics undergraduate at Institut Teknologi Sepuluh Nopember (ITS). I'm a software engineer at heart, and I love exploring UI: how a page feels, how it moves, and how it invites people to stay.`,
+      `Some paths wander into machine learning and academic research. Visitors are welcome in Indonesian, English, اللغة العربية, and a little 中文.`,
+      `Now looking for the next pond to bloom in: an internship in software development, web development, or machine learning.`,
     ],
   },
 
@@ -255,7 +255,7 @@ window.GARDEN = {
     { name: `Design & Modeling`, text: `Figma · Canva · Blender · Unity · draw.io · StarUML · JaamSim` },
     { name: `Development Tools`, text: `Git · GitHub · VS Code · Appwrite · FileZilla` },
     { name: `Networking & Systems`, text: `Ubuntu · VMware · GNS3 · Wireshark` },
-    { name: `Languages`, text: `Indonesian · English · Arabic` },
+    { name: `Languages`, text: `Indonesian · English · Arabic · basic Mandarin` },
   ],
 
 
