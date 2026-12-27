@@ -17,6 +17,8 @@ const G = [
   { id: 'skills', label: 'skills', flower: 'lilac', show: C.skills?.length && C.skills, body: d => sections([{ items: d.map(r => ({ ...r, year: r.note })) }]) },
   { id: 'hello', label: 'say hi', flower: 'white', show: C.hello, message: true, body: hello }
 ].filter(g => g.show);
+// names can be changed in content.js: menu = on the lilies and in the top menu, titles = the big title on the page
+for (const g of G) { g.label = C.menu?.[g.id]?.trim() || g.label; g.title = C.titles?.[g.id]?.trim() || g.label; }
 const h1 = document.querySelector('h1'); if (C.greeting && C.name) h1.replaceChildren(C.greeting + ' ', el('em', { textContent: C.name })); if (C.tagline) document.querySelector('.line').textContent = C.tagline;
 
 /* ---------- pages ---------- */
@@ -105,7 +107,7 @@ function build(d) {
   return el('div', { className: 'wrap' },
     el('header', { className: 'bar' }, el('a', { href: '#home', textContent: C.name || 'home' }),
       el('nav', { aria: { label: 'Pages' } }, ...G.map(g => el('a', { href: '#' + g.id, textContent: g.label, aria: g === d ? { current: 'page' } : null })))),
-    el('main', {}, el('div', { className: 'top' }, el('div', { className: 'slot' }), el('h2', { textContent: d.label, tabIndex: -1 })),
+    el('main', {}, el('div', { className: 'top' }, el('div', { className: 'slot' }), el('h2', { textContent: d.title, tabIndex: -1 })),
       ...d.body(d.show), d.cv && cvLine()),
     el('footer', { className: 'end' }, el('a', { href: '#' + next.id, textContent: 'Next: ' + next.label })));
 }
@@ -120,7 +122,7 @@ function route() {
   const d = G.find(g => '#' + g.id === location.hash) ?? null; if (d === here && page.firstChild) return;
   const was = here; here = d; root.classList.toggle('away', !!d); grown.disconnect();
   if (d) {
-    dinner(false); page.replaceChildren(build(d)); page.querySelector('.bar').append($m); page.hidden = false; page.scrollTop = 0; document.title = `${d.label}, Dyah Utami`;
+    dinner(false); page.replaceChildren(build(d)); page.querySelector('.bar').append($m); page.hidden = false; page.scrollTop = 0; document.title = `${d.title}, Dyah Utami`;
     Pond.visit(d.id, measure()); grown.observe(page.firstChild); if (was || document.activeElement !== document.body) page.querySelector('h2').focus({ preventScroll: true });
   } else {
     document.body.append($m); page.hidden = true; page.replaceChildren(); document.title = 'Dyah Utami'; Pond.visit(null);

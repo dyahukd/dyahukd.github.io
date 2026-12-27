@@ -13,8 +13,30 @@ window.GARDEN = {
   /* ===== HALAMAN DEPAN ===== */
   greeting: `hi, i’m`,
   name: `dyah utami`,
-  tagline: `welcome to my little waterlily garden :)`,
+  tagline: `welcome to my little waterlily garden ;)`,
+  /* ===== NAMA MENU =====
+     Tampil di teratai halaman depan dan di menu atas. Paling pas 1 sampai 2 kata. */
+  menu: {
+    about: `about me`,
+    projects: `projects`,
+    experience: `experience`,
+    publications: `publications`,
+    photography: `photography`,
+    skills: `skills`,
+    hello: `say hi`,
+  },
 
+  /* ===== JUDUL HALAMAN =====
+     Tulisan besar di sebelah teratai. Kalau dikosongkan, sama dengan nama menunya. */
+  titles: {
+    about: `a little about me`,
+    projects: `things i've made`,
+    experience: `paths i've crossed`,
+    publications: `written in time`,
+    photography: `through my lens`,
+    skills: `what i bring`,
+    hello: `find me here`,
+  },
   /* ===== CV =====
      Taruh PDF di sebelah index.html, lalu tulis nama filenya, contoh: `cv-dyah-utami.pdf`
      Tombol "Download my CV" muncul di about me dan experience. */
@@ -23,10 +45,12 @@ window.GARDEN = {
 
   /* ===== ABOUT ME ===== */
   about: {
-    lead: `I'm Dyah Utami, an Informatics student at Institut Teknologi Sepuluh Nopember (ITS) in Surabaya.`,
+    lead: `I’m Dyah Utami, an Informatics undergraduate at Institut Teknologi Sepuluh Nopember (ITS), fluent in Indonesian, English, and اللغة العربية, with a little knowledge of 中文.`,
     text: [
-      `I build web apps, mostly with PHP and CodeIgniter 4. What interests me most is software engineering: how a system is put together, and how to improve one that already exists. Away from the keyboard, I take photos.`,
-      `I'm looking for an internship where I can keep building with a team.`,
+      `I find myself drawn to the art of building things through code, where logic meets creativity and ideas gradually take shape. My interests revolve around software development and thoughtful interface design, with a curiosity for creating digital experiences that feel as good as they function.`,
+      `Along the way, I’ve also found myself exploring Machine Learning through academic research and scientific publications, discovering new ways technology can make sense of the world around us.`,
+      `There is always something new to learn, something yet to create, and somewhere new to grow.`,
+      `I’m currently seeking internship opportunities in software development, web development, and machine learning. If you have a project or opportunity that aligns with my skills and interests, I’d love to hear from you!`,
     ],
   },
 
@@ -37,16 +61,16 @@ window.GARDEN = {
   projects: [
     {
       name: `JobSeek`,
-      text: `A job portal for candidates and hiring teams, made with a friend.`,
-      role: `I built the employer module.`,
-      made: `CodeIgniter 4`,
+      text: `Finding the right job can be a journey of its own. JobSeek brings job seekers and employers together, with job search, application tracking, and a hiring workspace in one place.`,
+      role: `A course project made with a friend.`,
+      made: `CodeIgniter 4 and MySQL`,
       image: `images/projects/jobseek.webp`,
       link: `https://jobseek.freedev.app`,
       button: `Visit JobSeek`,
     },
     {
       name: `Aneka Logistic`,
-      text: `A shipping management system with parcel tracking for a Surabaya freight company.`,
+      text: `Aneka Logistic Website. Connecting places through reliable deliveries, with a digital space to discover logistics services and keep track of every shipment.`,
       role: `A course project, not the official site.`,
       made: `PHP`,
       image: `images/projects/aneka-logistic.webp`,
@@ -55,12 +79,12 @@ window.GARDEN = {
     },
     {
       name: `Pondok Pesantren Rafah Putri Bogor`,
-      text: `Pondok Pesantrenn Rafah Putri Bogor, Kp. Sukajadi, Ds. Mekarsari, Kec. Rancabungur, Bogor, Jawa Barat.`,
-      role: `Soon to be the official site.`,
+      text: `A website that introduces the pesantren and shares its academic calendar with parents, backed by a system for student records, tuition, and student savings.`,
+      role: `Made for the boarding school in Bogor where I taught for a year.`,
       made: `CodeIgniter 4`,
       image: `images/projects/rafah-putri.png`,
       link: `https://rafahputri.site.je/`,
-      button: `Visit Pondok Pesantren Rafah Putri`,
+      button: `Visit Rafah Putri`,
     },
     {
       name: `Petak`,
@@ -73,7 +97,7 @@ window.GARDEN = {
     },
     {
       name: `Iring`,
-      text: `A piano in the browser. Pick a song, follow the blue keys, and the accompaniment keeps up with you.`,
+      text: `An interactive way to learn piano. Pick a song, follow the blue keys, and the accompaniment keeps up with you.`,
       role: ``,
       made: `JavaScript`,
       image: `images/projects/iring.webp`,
@@ -82,7 +106,7 @@ window.GARDEN = {
     },
     {
       name: `Whimsdy`,
-      text: `A whimsical photobooth with playful frames, coloured lighting and dot stickers.`,
+      text: `Some moments deserve more than an ordinary snapshot. Whimsdy brings a dreamy touch to photo-taking with playful frames, colored lighting, and dot stickers. Every photo stays on your device.`,
       role: ``,
       made: `JavaScript`,
       image: `images/projects/whimsdy.png`,
@@ -91,8 +115,8 @@ window.GARDEN = {
     },
     {
       name: `Lemora`,
-      text: `A digital wardrobe that keeps your clothes in one place and helps you plan what to wear.`,
-      role: `Started as a desktop app, now rebuilt for the web.`,
+      text: `A digital wardrobe that keeps your clothes in one place, helps you put outfits together, and plans what to wear for the week.`,
+      role: `A course project made with a friend.`,
       made: `JavaScript`,
       image: `images/projects/lemora.png`,
       link: `https://dyahukd.github.io/lemora/`,
@@ -109,7 +133,7 @@ window.GARDEN = {
       items: [
         {
           name: `Pondok Pesantren Rafah Putri Bogor`,
-          text: `One sentence about what you did there.`,
+          text: `Taught for a year while supporting the school’s academic, data, and multimedia work.`,
           roles: [
             { role: `Teacher, Administration Staff, Data & Multimedia Staff`, year: `2023 to 2024` },
           ],
@@ -117,48 +141,48 @@ window.GARDEN = {
       ],
     },
     {
-      title: `Organisations`,
+      title: `Organizations`,
       items: [
         {
           name: `Schematics ITS`,
-          text: `One sentence about what you did or achieved here.`,
+          text: `Started in data management, then returned as expert staff to bring that experience into a new role within the team.`,
           roles: [
             { role: `Expert Staff`, year: `2026` },
             { role: `Staff`, year: `2025` },
           ],
         },
         {
-          name: `ITS Global Engagement`,
-          text: `One sentence about what you did or achieved here.`,
+          name: `UKM Karate-Do ITS`,
+          text: `Shared the organization’s activities and stories through creative content.`,
           roles: [
-            { role: `Buddy Department`, year: `2024` },
-            { role: `Liaison Officer`, year: `2024` },
+            { role: `Media, Information and Communication`, year: `2025 to 2026` },
           ],
         },
         {
-          name: `UKM Karate-Do ITS`,
-          text: `One sentence about what you did or achieved here.`,
+          name: `ITS Global Engagement`,
+          text: `Welcomed international exchange students and accompanied guests on the ITS City Tour, learning a little of what it means to connect people across cultures.`,
           roles: [
-            { role: `Media, Information and Communication`, year: `2025` },
+            { role: `Buddy Department`, year: `2025` },
+            { role: `Liaison Officer City Tour Fall 2025`, year: `2025` },
           ],
         },
       ],
     },
     {
-      title: `Education and Training`,
+      title: `Education`,
       items: [
-        {
-          name: `Pondok Modern Darussalam Gontor`,
-          text: ``,
-          roles: [
-            { role: `Student`, year: `2019-2023` },
-          ],
-        },
         {
           name: `Institut Teknologi Sepuluh Nopember`,
           text: ``,
           roles: [
-            { role: `Undergraduate degree in Informatics`, year: `In progress` },
+            { role: `Undergraduate degree in Informatics`, year: `2024 to present` },
+          ],
+        },
+        {
+          name: `Islamic Teacher Training College`,
+          text: `also known as Pondok Modern Darussalam Gontor`,
+          roles: [
+            { role: `Student`, year: `2019 to 2023` },
           ],
         },
       ],
@@ -168,26 +192,40 @@ window.GARDEN = {
 
   /* ===== PUBLICATIONS =====
      Untuk DOI, tempel link lengkapnya, contoh: `https://doi.org/10.xxxx/xxxxx` */
+
   publications: [
     {
-      title: `Registered works (HKI)`,
+      title: `Papers`,
       items: [
         {
-          name: `Title of your first work`,
-          text: `Type of registration, registration number`,
-          year: `2025`,
-          link: `https://doi.org/`,
-          button: `Open the DOI`,
+          name: `YOLOv11-Based Detection and Classification of Motorcycle Riders with and without Helmets`,
+          text: `Nurul Hidayat, Dyah Utami Kesuma Dewi, Sarma Elvita Malona Sianturi, and Alvida Mustika Rukmi. Proceedings of the International Conference on Smart Informatics (ICOSIN), vol. 1.`,
+          year: `2026`,
+          link: `https://doi.org/10.26418/icosin.2026.13`,
+          button: `Read the paper`,
+        },
+      ],
+    },
+    {
+      title: `Registered copyrights (HKI)`,
+      items: [
+        {
+          name: `YOLOv11-Based Detection and Classification of Motorcycle Riders With and Without Helmets`,
+          text: `Scientific research, registration no. EC002026238116`,
+          year: `2026`,
+          link: ``,
+          button: `See the certificate`,
         },
         {
-          name: `Title of your second work`,
-          text: `Type of registration, registration number`,
+          name: `Cryptocurrency Price Prediction Using Informer Model`,
+          text: `Poster, registration no. EC002025195806`,
           year: `2025`,
           link: ``,
           button: `See the certificate`,
         },
       ],
     },
+  ],
     /* Kalau nanti punya paper, hapus baris ini dan baris penutup komentarnya di bawah.
     {
       title: `Papers`,
@@ -202,7 +240,6 @@ window.GARDEN = {
       ],
     },
     */
-  ],
 
 
   /* ===== PHOTOGRAPHY =====
@@ -221,10 +258,14 @@ window.GARDEN = {
 
   /* ===== SKILLS ===== */
   skills: [
-    { name: `Web development`, text: `PHP, CodeIgniter 4, HTML, CSS, JavaScript`, note: `Used in JobSeek and Aneka Logistic` },
-    { name: `Improving existing code`, text: `Code analysis, refactoring, Git, GitHub`, note: `Practised on SLiMS 9 Bulian, an open source library system` },
-    { name: `Cloud security`, text: `S3 policies, security groups, KMS, CloudTrail`, note: `Practised in AWS Academy labs` },
-    { name: `3D and simulation`, text: `Blender, JaamSim`, note: `Used in a 3D landmark model and an assembly line simulation` },
+    { name: `Web Development`, text: `HTML · CSS · Bootstrap · Laravel · CodeIgniter 4 · Node.js · Three.js · REST API` },
+    { name: `Programming Languages`, text: `JavaScript · PHP · Java · Python · C · C++ · C#` },
+    { name: `Machine Learning & Data`, text: `Computer Vision · YOLOv11 · Roboflow · Pandas · NumPy · WEKA · Jupyter Notebook · Google Colab · Kaggle` },
+    { name: `Databases`, text: `MySQL · MariaDB · PostgreSQL · phpMyAdmin · HeidiSQL` },
+    { name: `Design & Modeling`, text: `Figma · Canva · Blender · Unity · draw.io · StarUML · JaamSim` },
+    { name: `Development Tools`, text: `Git · GitHub · VS Code · Appwrite · FileZilla` },
+    { name: `Networking & Systems`, text: `Ubuntu · VMware · GNS3 · Wireshark` },
+    { name: `Languages`, text: `Indonesian · English · Arabic · basic Mandarin` },
   ],
 
 
@@ -233,10 +274,10 @@ window.GARDEN = {
   hello: {
     lead: `Have an internship, a project, or a koi fact to share?`,
     links: [
-      { label: `LinkedIn`,  show: `Dyah Utami`, link: `https://www.linkedin.com/dyahukd/` },
-      { label: `Instagram`, show: `@dyahukd`,  link: `https://www.instagram.com/dyahukd/` },
-      { label: `Blog`,      show: `My Blog`,    link: `https://dyahukd.blogspot.com/` },
+      { label: `LinkedIn`,  show: `Dyah Utami`, link: `https://www.linkedin.com/in/dyahukd/` },
       { label: `GitHub`,    show: `dyahukd`,    link: `https://github.com/dyahukd` },
+      { label: `Blog`,      show: `dyahukd.blogspot.com`,    link: `https://dyahukd.blogspot.com/` },
+      { label: `Instagram`, show: `@dyahukd`,  link: `https://www.instagram.com/dyahukd/` },
     ],
   },
 

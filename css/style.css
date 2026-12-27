@@ -50,9 +50,9 @@ h1 em{display:inline-block;letter-spacing:-.01em}
 #page{position:fixed;inset:0;overflow:hidden auto;overscroll-behavior:contain;scrollbar-width:thin;scrollbar-color:var(--line) transparent}
 .wrap{width:min(880px,100% - 48px);margin:0 auto;padding:26px 0 0;animation:arrive .7s .25s both}
 @keyframes arrive{from{opacity:0}}
-.bar{display:flex;flex-wrap:wrap;align-items:baseline;gap:2px 20px}
+.bar{display:flex;align-items:baseline;gap:2px 20px}
 .bar>a{font:italic 400 29px/1.2 var(--serif);text-decoration:none;padding:8px 0}
-.bar nav{margin-left:auto;display:flex;flex-wrap:wrap;gap:0 20px}
+.bar>a{white-space:nowrap}.bar nav{flex:1;display:flex;flex-wrap:wrap;justify-content:flex-end;gap:0 20px}
 .bar nav a{font-size:16px;text-decoration:none;color:var(--soft);padding:9px 0;white-space:nowrap}
 .bar nav a:hover,.bar nav a[aria-current]{color:var(--ink);text-decoration:underline;text-decoration-thickness:1.5px;text-underline-offset:7px}
 .top{display:flex;align-items:center;gap:30px;margin:60px 0 50px}
@@ -122,6 +122,7 @@ form output{font-size:16px;color:var(--soft)}
 #viewer button{position:fixed;width:50px;height:50px;display:grid;place-items:center;border:0;border-radius:50%;background:rgba(251,243,233,.14)}
 #prev{left:18px;top:calc(50% - 25px)}#next{right:18px;top:calc(50% - 25px)}#shut{right:18px;top:18px}
 
+@media(max-width:880px){.bar{flex-wrap:wrap}.bar nav{gap:0 18px;order:3;flex:0 0 100%;justify-content:flex-start}.bar #tools{margin-left:auto}}
 @media(max-width:760px){
   .meet{grid-template-columns:minmax(0,1fr);gap:34px}.medal{order:-1;gap:16px}.coin{width:250px;height:250px}
   .big,.small,.hello,.alone{grid-template-columns:minmax(0,1fr)}
@@ -133,7 +134,7 @@ form output{font-size:16px;color:var(--soft)}
 @media(max-width:640px){
   h1{top:41%;font-size:clamp(66px,20.5vw,116px);line-height:.92}h1 em{display:block}
   .line{top:calc(41% + clamp(70px,21vw,120px))}
-  .wrap{padding-top:14px}.bar nav{gap:0 18px;order:3;width:100%}.bar #tools{margin-left:auto}
+  .wrap{padding-top:14px}
   .top{gap:16px;margin:30px 0 34px}.slot{width:98px;height:98px}h2{font-size:clamp(34px,11.4vw,72px)}
   h3.part{font-size:38px}
   .end{padding:54px 150px 100px 0;min-height:250px}
