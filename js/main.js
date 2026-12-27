@@ -160,7 +160,7 @@ document.addEventListener('visibilitychange', () => { if (playing) document.hidd
 const still = $('still'), keep = on => { try { localStorage.setItem('pond-paused', on ? '1' : ''); } catch {} }, kept = () => { try { return localStorage.getItem('pond-paused') === '1'; } catch { return false; } };
 const feedBtn = $('feed'), line = document.querySelector('.line'), greeting = line.textContent;
 function dinner(on) {
-  Pond.feeding(on); root.classList.toggle('feeding', on); feedBtn.setAttribute('aria-pressed', on); feedBtn.lastElementChild.textContent = on ? 'done feeding' : 'feed the koi'; line.textContent = on ? 'tap the water to drop some food' : greeting;
+  Pond.feeding(on); root.classList.toggle('feeding', on); feedBtn.setAttribute('aria-pressed', on); feedBtn.lastElementChild.textContent = on ? 'done feeding' : 'feed my koi'; line.textContent = on ? 'tap the water to drop some food' : greeting;
   if (on) { const r = [innerWidth * (.36 + .28 * Math.random()), innerHeight * (.56 + .06 * Math.random())]; Pond.feed(...r); }                  // the first pinch is on the house
 }
 feedBtn.onclick = () => dinner(feedBtn.getAttribute('aria-pressed') !== 'true');
