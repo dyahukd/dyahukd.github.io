@@ -4,17 +4,8 @@ window.Coin = (() => {
 const S = 300, IVORY = '#fbf3e9', PINK = '#dc5b8d';         // S: size of the drawing grid
 const clamp = (x, a, b) => Math.min(b, Math.max(a, x)), wait = ms => new Promise(r => setTimeout(r, ms));
 const known = new Map(); let ids = 0;                       // gold pigura: petal frame drawn as thin lines only
-function pigura() {                                         // lotus flower frame: two rings of pointed petals whose bases tuck under the photo's round edge
-  const id = 'pink' + (++ids), f = v => v.toFixed(2), P = [], B = 112;
-  const petal = (deg, tip, w) => {                          // one petal in its own frame (base inside the photo rim, tip outward), then turned to its angle
-    const L = tip - B, c = Math.cos(deg * Math.PI / 180), sn = Math.sin(deg * Math.PI / 180);
-    const pt = (x, y) => f(x * c - y * sn) + ',' + f(x * sn + y * c);
-    return `<path d="M${pt(B, -w)} C${pt(B + L * .1, -w * 2.2)} ${pt(tip - L * .3, -w * .9)} ${pt(tip, 0)} C${pt(tip - L * .3, w * .9)} ${pt(B + L * .1, w * 2.2)} ${pt(B, w)}Z"/>`;
-  };
-  for (let k = 0; k < 8; k++) P.push(petal(k * 45, 146, 24));
-  for (let k = 0; k < 8; k++) P.push(petal(k * 45 + 22.5, 130, 15));
-  return `<svg class="pigura" viewBox="-150 -150 300 300" aria-hidden="true"><defs><linearGradient id="${id}" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#fbd3e2"/><stop offset=".5" stop-color="#dc5b8d"/><stop offset="1" stop-color="#f7b8cf"/></linearGradient></defs>`
-    + `<g stroke="url(#${id})" stroke-width="1.6" stroke-linejoin="round" fill="url(#${id})" fill-opacity=".3">${P.join('')}</g></svg>`;
+function pigura() {                                         // the pond lily (last bloom frame) as the frame; its middle is cut out so the photo's round edge sits just under the petals
+  return '<img class="pigura" src="pond/bingkai.webp" alt="" aria-hidden="true" draggable="false">';
 }
 function crop(img, o, size) {                               // the same framing as the front: object-fit cover, position x y, zoom
   const c = document.createElement('canvas'); c.width = c.height = size; const g = c.getContext('2d', { willReadFrequently: true });
