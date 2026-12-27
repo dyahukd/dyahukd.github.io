@@ -370,11 +370,21 @@ function draw() {
   if (homeA > .01) for (const p of petals) { sprite('petal_' + p.k, p.x + 2, p.y + 4, p.r, p.a, { shadow: 1, blur: 2, alpha: .6 * homeA }); sprite('petal_' + p.k, p.x, p.y, p.r, p.a, { alpha: homeA }); }
   for (const [kind, x, y, r, a, open, al, br] of flowers) { sprite(kind, x + r * .1, y + r * .16, r * 1.02, a, { shadow: 1, blur: 3, alpha: .85 * al, open }); sprite(kind, x, y, r, a, { open, alpha: al, light: br }); }
 }
-let slow = 0, seen = 0;
+// Keeping pace: a slow device gets a slightly smaller picture, but never one small enough to look blurred, only if that really helps, and it is
+// sharpened again once things are quick. The change of light is not counted: it is heavy for a moment, and the pond must be as sharp after it as before.
+let times = [], trial = null, stuck = false, good = 0, ups = 0;
+const sharpest = () => Math.min(devicePixelRatio || 1, 2), least = () => Math.min(1, Math.max(1 / sharpest(), .75));
+function pace(real) {
+  if (turn < 1 || real > 400) { times = []; return; }
+  if (times.push(real) < 70) return; const mid = times.sort((a, b) => a - b)[35]; times = [];
+  const set = q => { quality = q; good = 0; size(true); };
+  if (trial) { const t = trial; trial = null; if (mid > t.mid * .88) { stuck = true; set(t.q); return; } }        // no quicker than before, so give the sharpness back
+  if (mid > 27) { if (!stuck && quality > least()) { trial = { q: quality, mid }; set(Math.max(least(), quality * .82)); } }
+  else if (mid < 20 && quality < 1 && ups < 3 && ++good >= 5) { ups++; set(Math.min(1, quality / .82)); }
+}
 function frame(t) {
-  raf = requestAnimationFrame(frame); const dt = Math.min(.05, (t - last) / 1000 || .016), real = t - last; last = t;
+  raf = requestAnimationFrame(frame); const dt = Math.min(.05, (t - last) / 1000 || .016), real = t - last; last = t; pace(real);
   hand.due += dt; step(calm.matches ? dt * .8 : dt); draw();
-  if (++seen > 40 && real < 400) { slow = lerp(slow, real, .06); if (slow > 27 && quality > .55) { quality *= .82; seen = 0; slow = 16; size(true); } }
 }
 const wake = () => { cancelAnimationFrame(raf); if (!ready) return; if (paused) draw(); else if (!document.hidden) { last = performance.now(); raf = requestAnimationFrame(frame); } };
 const still = () => { if (ready && paused) { const save = koi; koi = []; for (let i = 0; i < 60; i++) step(.05); koi = save; ripples = []; draw(); } };   // while paused: jump to the new state

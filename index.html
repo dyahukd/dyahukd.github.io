@@ -30,8 +30,8 @@
 addEventListener('error', e => { if (!/content\.js/.test(e.filename || '')) return; const b = document.createElement('p'); b.id = 'oops'; b.textContent = `Ada yang keliru di js/content.js, sekitar baris ${e.lineno} atau tepat di atasnya. Biasanya koma atau tanda \` yang terhapus.`; document.body.append(b); });
 </script>
 <script src="js/content.js?v=9"></script>
-<script src="js/pond.js?v=9"></script>
+<script src="js/pond.js?v=10"></script>
 <script src="js/coin.js?v=9"></script>
-<script src="js/main.js?v=9"></script>
+<script src="js/main.js?v=10"></script>
 </body>
 </html>

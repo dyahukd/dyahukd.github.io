@@ -36,20 +36,19 @@ function projects(list) {
   return list.map(x => card(x, 'big'));
 }
 
-/* ---------- photos: whatever is in photos/landscape and photos/portrait shows up by itself ---------- */
-const ALBUMS = ['landscape', 'portrait'], home = /^(localhost|127\.|\[::1\]|192\.168\.)/.test(location.hostname), PIC = /\.(jpe?g|png|webp|gif|avif)$/i;
-const album = f => ALBUMS.find(a => f.path.startsWith(`photos/${a}/`));
+/* ---------- photos: whatever is in the photos folder shows up by itself ---------- */
+const home = /^(localhost|127\.|\[::1\]|192\.168\.)/.test(location.hostname), PIC = /\.(jpe?g|png|webp|gif|avif)$/i;
 async function ask(url, pick) { const r = await fetch(url, { signal: AbortSignal.timeout(7000) }); if (!r.ok) throw Error(r.status); return pick(r); }
 async function find() {
   const tries = [
-    // on your own computer: read the folders themselves, so photos show before they are pushed
-    home && (async () => (await Promise.all(ALBUMS.map(a => ask(`photos/${a}/`, async r => [...new DOMParser().parseFromString(await r.text(), 'text/html').links].map(l => ({ path: `photos/${a}/` + decodeURIComponent(l.getAttribute('href').split(/[?#]/)[0].split('/').filter(Boolean).pop() ?? '') })))))).flat()),
+    // on your own computer: read the folder itself, so photos show before they are pushed
+    home && (() => ask('photos/', async r => [...new DOMParser().parseFromString(await r.text(), 'text/html').links].map(l => ({ path: 'photos/' + decodeURIComponent(l.getAttribute('href').split(/[?#]/)[0].split('/').filter(Boolean).pop() ?? '') })))),
     () => ask(`https://api.github.com/repos/${repo}/git/trees/main?recursive=1`, async r => (await r.json()).tree.map(f => ({ path: f.path, v: f.sha?.slice(0, 8) }))),
     () => ask(`https://data.jsdelivr.com/v1/packages/gh/${repo}@main?structure=flat`, async r => (await r.json()).files.map(f => ({ path: f.name.slice(1), v: f.hash?.slice(0, 8) }))),
     () => JSON.parse(localStorage.getItem('photos')) ?? []
   ].filter(Boolean);
   for (const t of tries) try {
-    const list = (await t()).filter(f => PIC.test(f.path) && album(f)); if (!list.length) continue;
+    const list = (await t()).filter(f => PIC.test(f.path) && f.path.startsWith('photos/')); if (!list.length) continue;
     try { localStorage.setItem('photos', JSON.stringify(list)); } catch {}
     return list.sort((a, b) => a.path.localeCompare(b.path, undefined, { numeric: true }));
   } catch {}
@@ -59,24 +58,18 @@ const file = f => f.path.split('/').pop(), url = f => f.path.split('/').map(enco
 // big camera files are shown through wsrv.nl, a free image resizer, so the page stays quick; if it is away, the original is used
 const sized = (f, w) => home ? url(f) : `https://wsrv.nl/?url=${encodeURIComponent(location.host + '/' + url(f) + (f.v ? '?v=' + encodeURIComponent(f.v) : ''))}&w=${w}&we&output=webp&q=82`;
 const titled = f => { const t = file(f).replace(PIC, '').replace(/[\s_-]*\(\d+\)$/, ''); return /^(contoh|_?img|_?dsc|dscf|dcim|_?mg|pxl|mvimg|photo|foto|image|gambar|screenshot|whatsapp|wa|p|vid)?[\s_.\d-]*(wa\d+|hdr|edit(ed)?)?$/i.test(t) || /^(whatsapp|screenshot)/i.test(t) ? '' : t.replace(/[-_]+/g, ' ').trim(); };
-let roll = [], open = 'landscape', finding = null;
+let roll = [], finding = null;
 function gallery(d) {
-  const tabs = el('div', { className: 'tabs' }), wall = el('div', { className: 'photos' }), say = p('Gathering the photos.', 'soft');
-  const hang = (all, a) => {
-    open = a; roll = all[a]; wall.className = 'photos ' + a; for (const t of tabs.children) t.setAttribute('aria-pressed', t.textContent === a);
-    wall.replaceChildren(...roll.map((f, i) => {
+  const wall = el('div', { className: 'photos landscape' }), say = p('Gathering the photos.', 'soft');
+  (finding ??= find()).then(list => {
+    const real = list.filter(f => !/^contoh/i.test(file(f))); roll = real.length ? real : list; if (!roll.length) { finding = null; say.textContent = 'The first photos are on their way.'; return; }
+    say.remove(); wall.replaceChildren(...roll.map((f, i) => {
       const img = el('img', { alt: titled(f), loading: 'lazy', decoding: 'async' }), b = el('button', { type: 'button', aria: { label: `Open photo ${i + 1}${titled(f) && ': ' + titled(f)}` } }, img);
       img.onload = () => b.classList.add('in'); img.onerror = () => { if (img.dataset.own || home) b.remove(); else { img.dataset.own = 1; img.src = url(f); } };
       img.src = sized(f, 900); b.onclick = () => show(i); return b;
     }));
-  };
-  (finding ??= find()).then(list => {
-    const all = {}; for (const a of ALBUMS) { const mine = list.filter(f => album(f) === a), real = mine.filter(f => !/^contoh/i.test(file(f))); all[a] = real.length ? real : mine; }
-    const has = ALBUMS.filter(a => all[a].length); if (!has.length) { finding = null; say.textContent = 'The first photos are on their way.'; return; }
-    say.remove(); if (has.length > 1) for (const a of has) { const t = el('button', { type: 'button', textContent: a }); t.onclick = () => hang(all, a); tabs.append(t); }
-    hang(all, has.includes(open) ? open : has[0]);
   });
-  return [p(d.lead, 'lead'), tabs, say, wall];
+  return [p(d.lead, 'lead'), say, wall];
 }
 
 /* the message box: Web3Forms passes each message on to the inbox that owns the key */
