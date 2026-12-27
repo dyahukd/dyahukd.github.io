@@ -4,21 +4,17 @@ window.Coin = (() => {
 const S = 300, IVORY = '#fbf3e9', PINK = '#dc5b8d';         // S: size of the drawing grid
 const clamp = (x, a, b) => Math.min(b, Math.max(a, x)), wait = ms => new Promise(r => setTimeout(r, ms));
 const known = new Map(); let ids = 0;                       // gold pigura: petal frame drawn as thin lines only
-function pigura() {                                         // vintage filigree frame in pink: double ring, scroll curls, leaves; lines only
-  const id = 'pink' + (++ids), N = 18, f = v => v.toFixed(1), at = (r, t) => [r * Math.cos(t), r * Math.sin(t)];
-  const path = pts => 'M' + pts.map(([x, y]) => f(x) + ',' + f(y)).join('L');
-  const ring = (r, n = 360) => Array.from({ length: n + 1 }, (_, i) => at(r, i * 2 * Math.PI / n));
-  const out = [];
-  out.push(`<path d="${path(ring(119))}"/>`, `<path d="${path(ring(126))}"/>`, `<path d="${path(Array.from({ length: 721 }, (_, i) => at(139 + 3.2 * Math.cos(N * i * Math.PI / 360), i * Math.PI / 360)))}"/>`);
-  for (let k = 0; k < N; k++) {                               // scroll curls on the outer edge, turning in alternate directions
-    const t = k * 2 * Math.PI / N, sg = k % 2 ? -1 : 1, [cx, cy] = at(141, t), pts = [];
-    for (let i = 0; i <= 48; i++) { const u = i / 48, rad = 8.5 * (1 - .8 * u), ang = t + sg * (Math.PI / 2 + u * Math.PI * 3.2); pts.push([cx + rad * Math.cos(ang), cy + rad * Math.sin(ang)]); }
-    out.push(`<path d="${path(pts)}"/>`);
-    const tm = t + Math.PI / N, [x0, y0] = at(129, tm), [x1, y1] = at(151, tm), [q1, r1] = at(141, tm + .07), [q2, r2] = at(141, tm - .07);   // leaf between two curls
-    out.push(`<path d="M${f(x0)},${f(y0)}Q${f(q1)},${f(r1)} ${f(x1)},${f(y1)}Q${f(q2)},${f(r2)} ${f(x0)},${f(y0)}Z"/>`);
-  }
+function pigura() {                                         // lotus flower frame: two rings of pointed petals whose bases tuck under the photo's round edge
+  const id = 'pink' + (++ids), f = v => v.toFixed(2), P = [], B = 112;
+  const petal = (deg, tip, w) => {                          // one petal in its own frame (base inside the photo rim, tip outward), then turned to its angle
+    const L = tip - B, c = Math.cos(deg * Math.PI / 180), sn = Math.sin(deg * Math.PI / 180);
+    const pt = (x, y) => f(x * c - y * sn) + ',' + f(x * sn + y * c);
+    return `<path d="M${pt(B, -w)} C${pt(B + L * .1, -w * 2.2)} ${pt(tip - L * .3, -w * .9)} ${pt(tip, 0)} C${pt(tip - L * .3, w * .9)} ${pt(B + L * .1, w * 2.2)} ${pt(B, w)}Z"/>`;
+  };
+  for (let k = 0; k < 8; k++) P.push(petal(k * 45, 146, 24));
+  for (let k = 0; k < 8; k++) P.push(petal(k * 45 + 22.5, 130, 15));
   return `<svg class="pigura" viewBox="-150 -150 300 300" aria-hidden="true"><defs><linearGradient id="${id}" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#fbd3e2"/><stop offset=".5" stop-color="#dc5b8d"/><stop offset="1" stop-color="#f7b8cf"/></linearGradient></defs>`
-    + `<g fill="none" stroke="url(#${id})" stroke-width="1.3" stroke-linejoin="round" stroke-linecap="round">${out.join('')}</g></svg>`;
+    + `<g stroke="url(#${id})" stroke-width="1.6" stroke-linejoin="round" fill="url(#${id})" fill-opacity=".3">${P.join('')}</g></svg>`;
 }
 function crop(img, o, size) {                               // the same framing as the front: object-fit cover, position x y, zoom
   const c = document.createElement('canvas'); c.width = c.height = size; const g = c.getContext('2d', { willReadFrequently: true });
