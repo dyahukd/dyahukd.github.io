@@ -3,7 +3,14 @@
 window.Coin = (() => {
 const S = 300, IVORY = '#fbf3e9', PINK = '#dc5b8d';         // S: size of the drawing grid
 const clamp = (x, a, b) => Math.min(b, Math.max(a, x)), wait = ms => new Promise(r => setTimeout(r, ms));
-const known = new Map();                                    // finished drawings, so reopening the page is instant
+const known = new Map(); let ids = 0;                       // gold pigura: petal frame drawn as thin lines only
+function pigura() {
+  const id = 'gold' + (++ids), P = [], T = [];
+  for (let i = 0; i <= 360; i++) { const t = i * Math.PI / 180, r = 134 + 9 * Math.pow(Math.abs(Math.cos(4 * t)), 1.2); P.push((r * Math.cos(t)).toFixed(2) + ',' + (r * Math.sin(t)).toFixed(2)); }
+  for (let k = 0; k < 8; k++) { const t = k * Math.PI / 4; T.push(`<circle cx="${(143 * Math.cos(t)).toFixed(2)}" cy="${(143 * Math.sin(t)).toFixed(2)}" r="2.6" fill="url(#${id})"/>`); }
+  return `<svg class="pigura" viewBox="-150 -150 300 300" aria-hidden="true"><defs><linearGradient id="${id}" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#f6e2a0"/><stop offset=".5" stop-color="#b98a35"/><stop offset="1" stop-color="#f3d78a"/></linearGradient></defs>`
+    + `<polygon points="${P.join(' ')}" fill="none" stroke="url(#${id})" stroke-width="2.2" stroke-linejoin="round"/><circle r="124" fill="none" stroke="url(#${id})" stroke-width="1"/>${T.join('')}</svg>`;
+}                                    // finished drawings, so reopening the page is instant
 
 function crop(img, o, size) {                               // the same framing as the front: object-fit cover, position x y, zoom
   const c = document.createElement('canvas'); c.width = c.height = size; const g = c.getContext('2d', { willReadFrequently: true });
@@ -54,7 +61,8 @@ return function coin(opt = {}, onFlip) {
   const o = { file: 'images/foto-saya.jpg', x: 50, y: 40, zoom: 1, dots: 7000, dotColor: PINK, backColor: IVORY, alt: 'Portrait', hint: 'tap or drag to flip', ...opt };
   const make = (tag, cls, ...kids) => { const n = document.createElement(tag); if (cls) n.className = cls; n.append(...kids); return n; };
   const img = make('img'); img.alt = o.alt; img.draggable = false; img.decoding = 'async'; Object.assign(img.style, { objectPosition: `${o.x}% ${o.y}%`, transform: `scale(${o.zoom})`, transformOrigin: `${o.x}% ${o.y}%` });
-  const back = make('canvas'); back.width = back.height = S * 2.4; const front = make('span', 'side front', img), rear = make('span', 'side rear', back); rear.style.background = o.backColor;
+  const back = make('canvas'); back.width = back.height = S * 2.4; back.style.background = o.backColor; const front = make('span', 'side front', img), rear = make('span', 'side rear', back);
+  front.insertAdjacentHTML('beforeend', pigura()); rear.insertAdjacentHTML('beforeend', pigura());
   const edge = Array.from({ length: 9 }, (_, i) => { const e = make('span', 'edge'); e.style.transform = `translateZ(${i - 4}px)`; return e; });
   const disc = make('span', 'disc', ...edge, rear, front), shade = make('span', 'shade'), b = make('button', 'coin', shade, disc); b.type = 'button';
   const box = make('figure', 'medal', b, make('figcaption', 'soft', o.hint));
