@@ -53,7 +53,7 @@ window.GARDEN = {
     text: [
       `This garden belongs to Dyah Utami, an Informatics undergraduate at Institut Teknologi Sepuluh Nopember (ITS). I'm a software engineering and machine learning enthusiast.`,
       `On the surface, I love front end: building what people see and use, and making it feel right. Beneath it, I explore machine learning and academic research. Visitors are welcome in Indonesian, English, اللغة العربية, and a little 中文.`,
-      `Now looking for the next pond to bloom in: come explore front end, software engineering, and machine learning with me.`,
+      `Now looking for the next pond to bloom in, somewhere I can grow as a front end developer, software engineer, or machine learning explorer.`,
     ],
   },
 
